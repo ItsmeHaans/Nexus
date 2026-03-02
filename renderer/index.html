@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Armory Crate</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --panel-radius  : 4.23vw;
+      --sidebar-width : 7.36%;
+      --sidebar-height: 94.70%;
+      --sidebar-left  : 2.33%;
+      --sidebar-top   : 2.64%;
+      --sidebar-radius: 2.64vw;
+      --sidebar-bg    : #011D51;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: transparent;
+      margin: 0; padding: 0;
+    }
+
+    body { user-select: none; }
+
+    #panel {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 47, 121, 0.85);
+      border-radius: var(--panel-radius);
+      overflow: hidden;
+      transform-origin: 95% 95%;
+    }
+
+    @keyframes panelOpen {
+      0%   { opacity: 0; transform: scale(0.08); filter: blur(4px); }
+      60%  { opacity: 1; filter: blur(0); transform: scale(1.03); }
+      100% { opacity: 1; transform: scale(1); filter: blur(0); }
+    }
+    @keyframes panelClose {
+      0%   { opacity: 1; transform: scale(1); filter: blur(0); }
+      30%  { transform: scale(1.02); }
+      100% { opacity: 0; transform: scale(0.08); filter: blur(3px); }
+    }
+    #panel.is-opening { animation: panelOpen  0.28s cubic-bezier(0.34,1.4,0.64,1) forwards; }
+    #panel.is-closing { animation: panelClose 0.25s cubic-bezier(0.4,0,1,1) forwards; }
+
+    #drag-bar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2.64%;
+      -webkit-app-region: drag;
+      z-index: 100;
+    }
+
+    /* ══ SIDEBAR ══════════════════════════════════════════════ */
+    #sidebar {
+      position: absolute;
+      left:   var(--sidebar-left);
+      top:    var(--sidebar-top);
+      width:  var(--sidebar-width);
+      height: var(--sidebar-height);
+      background: var(--sidebar-bg);
+      border-radius: var(--sidebar-radius);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.6% 0 1.6%;
+      -webkit-app-region: drag;
+      overflow: visible;
+
+      z-index: 9999;
+      isolation: isolate;
+      pointer-events: all; /* ← FIX 1: pastikan sidebar selalu menerima klik */
+    }
+    #content {
+  pointer-events: none;
+}
+
+#page-frame {
+  pointer-events: auto;
+}
+    .sidebar-logo {
+      width: 60%;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 5%;
+      flex-shrink: 0;
+      -webkit-app-region: drag;
+    }
+
+    .sidebar-logo img {
+      width: 75%; height: 75%;
+      object-fit: contain;
+      filter: brightness(0) invert(1) opacity(0.9);
+      pointer-events: none;
+    }
+
+    .nav-btn {
+      width: 72%;
+      aspect-ratio: 1;
+      border-radius: calc(var(--sidebar-radius) * 0.45);
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 2%;
+      flex-shrink: 0;
+      -webkit-app-region: no-drag;
+      transition: background 0.15s;
+      position: relative;
+    }
+
+    .nav-btn img {
+      width: 45%; height: 45%;
+      object-fit: contain;
+      pointer-events: none;
+      filter: brightness(0) invert(1) opacity(0.38);
+      transition: filter 0.15s;
+    }
+
+    .nav-btn:hover { background: rgba(255,255,255,0.07); }
+    .nav-btn:hover img { filter: brightness(0) invert(1) opacity(0.75); }
+
+    .nav-btn.active { background: none; box-shadow: none; }
+    .nav-btn.active img {
+      filter: brightness(0) saturate(100%)
+              invert(60%) sepia(80%) saturate(400%)
+              hue-rotate(190deg) brightness(1.4) opacity(1)
+              drop-shadow(0 0 3px rgba(80,160,255,0.8));
+    }
+
+    .sidebar-spacer { flex: 1; width: 100%; -webkit-app-region: drag;}
+
+    #btn-close {
+      width: 60%;
+      aspect-ratio: 1;
+      border-radius: calc(var(--sidebar-radius) * 0.45);
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      -webkit-app-region: no-drag;
+      transition: background 0.15s;
+    }
+
+    #btn-close img {
+      width: 60%; height: 60%;
+      object-fit: contain;
+      pointer-events: none;
+      filter: brightness(0) invert(1) opacity(0.35);
+      transition: filter 0.15s;
+    }
+
+    #btn-close:hover { background: rgba(239,68,68,0.12); }
+    #btn-close:hover img {
+      filter: brightness(0) saturate(100%)
+              invert(35%) sepia(90%) saturate(600%)
+              hue-rotate(340deg) brightness(1.2) opacity(1);
+    }
+
+    /* ══ TOOLTIP ══════════════════════════════════════════════ */
+    #tooltip {
+      position: fixed;
+      background: #0d1f44;
+      color: rgba(255,255,255,0.85);
+      font-size: 12px; padding: 5px 11px;
+      border-radius: 8px; white-space: nowrap;
+      pointer-events: none; z-index: 9999;
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+      opacity: 0; transform: translateX(-4px);
+      transition: opacity 0.12s, transform 0.12s;
+      font-family: Arial, sans-serif;
+    }
+    #tooltip.show { opacity: 1; transform: translateX(0); }
+
+    /* ══ CONTENT ══════════════════════════════════════════════ */
+    #content {
+      position: absolute;
+      left: calc(var(--sidebar-left) + var(--sidebar-width) + 0.3%);
+      top: 0; right: 0; bottom: 0;
+      overflow: hidden;
+      -webkit-app-region: no-drag;
+      z-index: 1;
+      pointer-events: none; /* ← FIX 2: container tidak blokir klik sidebar */
+    }
+
+    #page-frame {
+      width: 100%; height: 100%;
+      border: none;
+      background: transparent;
+      pointer-events: all; /* ← FIX 3: iframe sendiri tetap bisa diklik */
+    }
+      #page-frame {
+  -webkit-app-region: no-drag;
+}
+  </style>
+</head>
+<body>
+<div id="panel">
+
+  <div id="tooltip"></div>
+  <div id="drag-bar"></div>
+
+  <div id="sidebar">
+    <div class="sidebar-logo">
+      <img src="assets/vectors/menu.svg" alt="menu">
+    </div>
+
+    <button class="nav-btn active" data-page="home"     data-label="Dashboard">
+      <img src="assets/vectors/home.svg"     alt="home">
+    </button>
+    <button class="nav-btn" data-page="code"     data-label="Code">
+      <img src="assets/vectors/code.svg"     alt="code">
+    </button>
+    <button class="nav-btn" data-page="crm"      data-label="CRM">
+      <img src="assets/vectors/crm.svg"      alt="crm">
+    </button>
+    <button class="nav-btn" data-page="invest"   data-label="Investment">
+      <img src="assets/vectors/invest.svg"   alt="invest">
+    </button>
+    <button class="nav-btn" data-page="wishlist"   data-label="Wishlist">
+      <img src="assets/vectors/wishlist.svg"   alt="wishlist">
+    </button>
+    <button class="nav-btn" data-page="apps"     data-label="Apps">
+      <img src="assets/vectors/apps.svg"     alt="apps">
+    </button>
+    <button class="nav-btn" data-page="game"     data-label="Game">
+      <img src="assets/vectors/game.svg"     alt="game">
+    </button>
+    <button class="nav-btn" data-page="note"     data-label="Notes">
+      <img src="assets/vectors/note.svg"     alt="note">
+    </button>
+    <button class="nav-btn" data-page="academic" data-label="Academic">
+      <img src="assets/vectors/academic.svg" alt="academic">
+    </button>
+
+    <div class="sidebar-spacer"></div>
+
+    <button id="btn-close" data-label="Tutup panel">
+      <img src="assets/vectors/grid.svg" alt="close">
+    </button>
+  </div>
+
+  <div id="content">
+    <iframe id="page-frame" src="pages/home.html"></iframe>
+  </div>
+
+</div>
+<script>
+  function navigate(page) {
+    document.getElementById('page-frame').src = `pages/${page}.html`
+    document.querySelectorAll('.nav-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.page === page)
+    )
+  }
+
+  document.querySelectorAll('.nav-btn').forEach(btn =>
+    btn.addEventListener('click', () => navigate(btn.dataset.page))
+  )
+
+  document.getElementById('btn-close').addEventListener('click', () =>
+    window.nikipanel.hideMain()
+  )
+
+  window.nikipanel.onNavigate((page) => navigate(page))
+
+  const panel = document.getElementById('panel')
+  window.nikipanel.onAnimateOpen((origin) => {
+    if (origin) {
+      panel.style.transformOrigin =
+        `${Math.min(Math.max(origin.originX,0),1)*100}% ${Math.min(Math.max(origin.originY,0),1)*100}%`
+    }
+    panel.classList.remove('is-closing','is-opening')
+    void panel.offsetWidth
+    panel.classList.add('is-opening')
+    setTimeout(() => panel.classList.remove('is-opening'), 300)
+  })
+
+  window.nikipanel.onAnimateClose(() => {
+    panel.classList.remove('is-opening')
+    void panel.offsetWidth
+    panel.classList.add('is-closing')
+  })
+
+  const tooltip = document.getElementById('tooltip')
+  let tipTimeout
+  document.querySelectorAll('[data-label]').forEach(btn => {
+    btn.addEventListener('mouseenter', () => {
+      clearTimeout(tipTimeout)
+      const r  = btn.getBoundingClientRect()
+      const sb = document.getElementById('sidebar').getBoundingClientRect()
+      tooltip.style.left = (sb.right + 10) + 'px'
+      tooltip.style.top  = (r.top + r.height / 2 - 13) + 'px'
+      tooltip.textContent = btn.dataset.label
+      tooltip.classList.add('show')
+    })
+    btn.addEventListener('mouseleave', () =>
+      tipTimeout = setTimeout(() => tooltip.classList.remove('show'), 80)
+    )
+  })
+</script>
+</body>
+</html>

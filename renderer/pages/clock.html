@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Clock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Agdasima:wght@700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    .clock-root {
+      width: 100%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      position: relative;
+      gap: 12px;
+      margin-left:-3px;
+    }
+
+    /* ── Back button ── */
+    .back-btn {
+      position: absolute;
+      top: 18px; left: 20px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: rgba(242,245,250,0.25);
+      letter-spacing: 2px;
+      cursor: pointer;
+      border: 1px solid rgba(242,245,250,0.09);
+      padding: 5px 13px;
+      border-radius: 4px;
+      background: none;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .back-btn:hover { color: rgba(242,245,250,0.7); border-color: rgba(242,245,250,0.3); }
+
+    /* ── Date ── */
+    .date-strip {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 18px;
+      letter-spacing: 5px;
+      color: rgba(242,245,250,0.2);
+      text-transform: uppercase;
+    }
+
+    /* ── Time row ── */
+    .time-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    /* ── Single digit tile ── */
+    .tile {
+      position: relative;
+      width: 21vw;
+      height: 70vh;
+      overflow: hidden;
+      border-radius: 7px;
+    }
+
+    /* bg halves */
+    .tile-bg-top {
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 50%;
+      border-radius: 7px 7px 0 0;
+    }
+    .tile-bg-bot {
+      position: absolute;
+      bottom: 0; left: 0; right: 0; height: 50%;
+      border-radius: 0 0 7px 7px;
+    }
+
+    /* Scanlines */
+    .tile-scan {
+      position: absolute;
+      inset: 0;
+
+      border-radius: 7px;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Horizontal split line */
+    .tile-split {
+      position: absolute;
+      left: 3%; right: 3%;
+      top: calc(50% - 1px);
+      height: 1.5px;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /* Thin outer border */
+    .tile-border {
+      position: absolute;
+      inset: 0;
+      border-radius: 7px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Top glare */
+    .tile-glare {
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 50%;
+      border-radius: 7px 7px 0 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* The digit */
+    .tile-num {
+      font-family: 'Agdasima', sans-serif;
+      font-weight: 700;
+      font-size: 62vh;
+      color: #F2F5FA;
+      line-height: 1;
+      letter-spacing: -2px;
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+
+      white-space: nowrap;
+    }
+
+    /* ── Flip overlay ── */
+    .flap {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 50%;
+      overflow: hidden;
+      z-index: 6;
+      transform-origin: bottom center;
+      background: rgba(1, 12, 42, 0.93);
+      border-radius: 7px 7px 0 0;
+      pointer-events: none;
+    }
+    .flap-num {
+      font-family: 'Agdasima', sans-serif;
+      font-weight: 700;
+      font-size: 62vh;
+      color: #F2F5FA;
+      line-height: 1;
+      letter-spacing: -2px;
+      position: absolute;
+      left: 50%;
+      /* position digit so its center aligns with the split = bottom of this half */
+      top: 100%;
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+    }
+    @keyframes flapDrop {
+      0%   { transform: rotateX(0deg);   opacity: 1; }
+      100% { transform: rotateX(-90deg); opacity: 0; }
+    }
+    .flap.animating {
+      animation: flapDrop 0.15s ease-in forwards;
+    }
+
+    /* ── Between tiles in a pair ── */
+    .inner-gap { width: 5px; }
+
+    /* ── Colon ── */
+    .colon {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 0 14px;
+      padding-bottom: 10px;
+    }
+    .colon-dot {
+      width: 9px; height: 9px;
+      border-radius: 2px;
+      background: rgba(242,245,250,0.15);
+      animation: blink 1s step-end infinite;
+    }
+    .colon-dot:nth-child(2) { animation-delay: 0.5s; }
+    @keyframes blink {
+      0%,100% { opacity: 1; }
+      50%      { opacity: 0.06; }
+    }
+
+    /* ── Entrance ── */
+    .clock-root { animation: fadeIn 0.35s ease forwards; }
+    @keyframes fadeIn { from { opacity:0; transform:scale(0.98); } to { opacity:1; transform:scale(1); } }
+  </style>
+</head>
+<body>
+<div class="clock-root">
+
+  <button class="back-btn" onclick="history.back()">← BACK</button>
+
+  <div class="date-strip" id="date-strip">— — —</div>
+
+  <div class="time-wrap">
+
+    <!-- H0 -->
+    <div class="tile" id="tile-h0">
+      <div class="tile-bg-top"></div>
+      <div class="tile-bg-bot"></div>
+      <span class="tile-num" id="num-h0">0</span>
+      <div class="tile-scan"></div>
+      <div class="tile-split"></div>
+      <div class="tile-border"></div>
+      <div class="tile-glare"></div>
+    </div>
+
+    <div class="inner-gap"></div>
+
+    <!-- H1 -->
+    <div class="tile" id="tile-h1">
+      <div class="tile-bg-top"></div>
+      <div class="tile-bg-bot"></div>
+      <span class="tile-num" id="num-h1">0</span>
+      <div class="tile-scan"></div>
+      <div class="tile-split"></div>
+      <div class="tile-border"></div>
+      <div class="tile-glare"></div>
+    </div>
+
+    <!-- Colon -->
+    <div class="colon">
+      <div class="colon-dot"></div>
+      <div class="colon-dot"></div>
+    </div>
+
+    <!-- M0 -->
+    <div class="tile" id="tile-m0">
+      <div class="tile-bg-top"></div>
+      <div class="tile-bg-bot"></div>
+      <span class="tile-num" id="num-m0">0</span>
+      <div class="tile-scan"></div>
+      <div class="tile-split"></div>
+      <div class="tile-border"></div>
+      <div class="tile-glare"></div>
+    </div>
+
+    <div class="inner-gap"></div>
+
+    <!-- M1 -->
+    <div class="tile" id="tile-m1">
+      <div class="tile-bg-top"></div>
+      <div class="tile-bg-bot"></div>
+      <span class="tile-num" id="num-m1">0</span>
+      <div class="tile-scan"></div>
+      <div class="tile-split"></div>
+      <div class="tile-border"></div>
+      <div class="tile-glare"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const prev = { h0: null, h1: null, m0: null, m1: null };
+
+  function flipTile(id, val) {
+    const tile  = document.getElementById('tile-' + id);
+    const numEl = document.getElementById('num-' + id);
+    const old   = prev[id];
+
+    if (old === null) {
+      numEl.textContent = val;
+      prev[id] = val;
+      return;
+    }
+    if (old === val) return;
+
+    /* Build flap showing OLD value */
+    const flap = document.createElement('div');
+    flap.className = 'flap';
+    flap.innerHTML = `<span class="flap-num">${old}</span>`;
+    tile.appendChild(flap);
+
+    /* Swap displayed digit */
+    numEl.textContent = val;
+    prev[id] = val;
+
+    /* Trigger drop on next paint */
+    requestAnimationFrame(() => requestAnimationFrame(() => flap.classList.add('animating')));
+    flap.addEventListener('animationend', () => flap.remove(), { once: true });
+  }
+
+  function tick() {
+    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+    const H = String(now.getHours()).padStart(2, '0');
+    const M = String(now.getMinutes()).padStart(2, '0');
+
+    flipTile('h0', H[0]);
+    flipTile('h1', H[1]);
+    flipTile('m0', M[0]);
+    flipTile('m1', M[1]);
+
+    const DAYS   = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+    const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    const dd = String(now.getDate()).padStart(2, '0');
+    document.getElementById('date-strip').textContent =
+      `${DAYS[now.getDay()]}  ${dd}  ${MONTHS[now.getMonth()]}  ${now.getFullYear()}`;
+  }
+
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>

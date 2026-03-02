@@ -1,0 +1,24 @@
+# NikiPanel – Gesture Server Dependencies
+# Install: pip install -r requirements-gesture.txt
+
+# Core
+mediapipe==0.10.14
+opencv-python==4.10.0.84   # pakai ini, bukan opencv-python-headless (butuh GUI untuk debug)
+websockets==12.0
+numpy
+
+# OS Control
+pycaw                          # volume (Windows)
+screen-brightness-control      # brightness (Windows)
+pyautogui                      # cursor, click
+screeninfo                     # baca resolusi monitor
+
+# AI Mode
+google-generativeai            # Gemini API
+SpeechRecognition              # STT
+pyaudio                        # mic input (butuh PortAudio)
+pyttsx3                        # TTS offline
+
+# Sudah ada (FastAPI project)
+# fastapi
+# uvicorn

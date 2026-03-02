@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Invest</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --color-card:        #011D51;
+      --color-card-hover:  #0A2860;
+      --color-accent:      #115AB9;
+      --color-accent-mid:  #0079FF;
+      --color-neon:        #5BA8FF;
+      --color-white:       #ffffff;
+      --color-white-dim:   rgba(255,255,255,0.45);
+      --color-white-faint: rgba(255,255,255,0.05);
+      --color-success:     #22C55E;
+      --color-danger:      #EF4444;
+      --radius-panel:      14px;
+      --font-main:         'Inter', system-ui, sans-serif;
+      --shadow-neon:       0 0 12px rgba(91,168,255,0.5);
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: transparent;
+      color: var(--color-white);
+      font-family: var(--font-main);
+      overflow: hidden;
+    }
+
+    .invest-page {
+      display: flex; flex-direction: column;
+      width: 100%; height: 100%;
+      padding: 24px 18px 12px;
+      overflow: hidden;
+    }
+
+    .invest-page-title {
+      font-size: 15.5px; font-weight: 600;
+      color: var(--color-accent);
+      margin-bottom: 12px;
+      letter-spacing: 0.02em; flex-shrink: 0;
+    }
+
+    .invest-layout {
+      display: flex; gap: 14px;
+      flex: 1; min-height: 0; overflow: hidden;
+    }
+
+    /* ═══ LEFT ═══ */
+    .invest-left {
+      width: 220px; flex-shrink: 0;
+      display: flex; flex-direction: column; min-height: 0;
+    }
+    .portfolio-card {
+      background: var(--color-card);
+      border-radius: var(--radius-panel);
+      padding: 14px 12px 12px;
+      display: flex; flex-direction: column;
+      flex: 1; position: relative; overflow: hidden; min-height: 0;
+    }
+    .portfolio-edit-btn {
+      position: absolute; top: 10px; right: 10px;
+      width: 26px; height: 26px;
+      background: none; border: none; cursor: pointer; padding: 0;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0.5; transition: opacity .15s, transform .15s; z-index: 2;
+      color: rgba(255,255,255,.6); font-size: 15px;
+    }
+    .portfolio-edit-btn:hover { opacity: 1; transform: scale(1.12); }
+
+    /* AURA */
+    .aura-circle-wrap {
+      display: flex; align-items: center; justify-content: center;
+      padding-top: 30px; padding-bottom: 30px; flex-shrink: 0;
+    }
+    .aura-circle-container { position: relative; width: 150px; height: 150px; }
+    .aura-layer { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; }
+    .aura-layer-1 {
+      background: radial-gradient(circle, transparent 30%, var(--aura-color,#0079FF) 70%, transparent 100%);
+      opacity: .35; animation: auraPulse 3s ease-in-out infinite;
+    }
+    .aura-layer-2 {
+      inset: -12px;
+      background: radial-gradient(circle, transparent 35%, var(--aura-color,#0079FF) 65%, transparent 100%);
+      opacity: .18; animation: auraPulse 3s ease-in-out 1s infinite;
+    }
+    .aura-layer-3 {
+      inset: -22px;
+      background: radial-gradient(circle, transparent 40%, var(--aura-color,#0079FF) 60%, transparent 100%);
+      opacity: .09; animation: auraPulse 3s ease-in-out 2s infinite;
+    }
+    @keyframes auraPulse { 0%,100%{opacity:.5;transform:scale(1)} 50%{opacity:.12;transform:scale(1.06)} }
+    .aura-ring-spin {
+      position: absolute; inset: -3px; border-radius: 50%;
+      border: 2px solid transparent;
+      border-top-color: var(--aura-color,#0079FF);
+      border-right-color: var(--aura-color,#0079FF);
+      opacity: .55; animation: auraRotate 4s linear infinite;
+    }
+    @keyframes auraRotate { to { transform: rotate(360deg); } }
+    .aura-circle-inner {
+      position: absolute; inset: 6px; border-radius: 50%;
+      background: var(--color-card);
+      border: 2.5px solid var(--aura-color,#0079FF);
+      display: flex; align-items: center; justify-content: center; flex-direction: column;
+      z-index: 2;
+      box-shadow: inset 0 0 30px rgba(0,0,0,.4), 0 0 22px rgba(0,121,255,.3);
+    }
+    .aura-daily-change { font-size: 24px; font-weight: 700; color: var(--color-white); line-height: 1; }
+    .aura-daily-change.positive { color: var(--color-success); }
+    .aura-daily-change.negative { color: var(--color-danger); }
+    .aura-label { font-size: 10px; color: var(--color-white-dim); font-weight: 500; margin-top: 3px; }
+
+    .portfolio-list {
+      display: flex; flex-direction: column;
+      gap: 6px; overflow-y: auto; flex: 1; min-height: 0;
+      margin-top: 10px; padding-bottom: 4px;
+    }
+    .portfolio-list::-webkit-scrollbar { display: none; }
+    .portfolio-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 12px; border-radius: 9px;
+      font-weight: 700; font-size: 16px; color: var(--color-white);
+      cursor: pointer; text-decoration: none; flex-shrink: 0; min-height: 49px;
+      transition: filter .12s, transform .12s;
+    }
+    .portfolio-item:hover { filter: brightness(1.3); transform: translateX(0px); }
+    .portfolio-item:nth-child(1) { background: rgba(0,121,255,.5); }
+    .portfolio-item:nth-child(2) { background: rgba(0,212,255,.42); }
+    .portfolio-item:nth-child(3) { background: rgba(124,77,255,.48); }
+    .portfolio-item:nth-child(4) { background: rgba(0,230,118,.42); }
+    .portfolio-item:nth-child(5) { background: rgba(248,169,74,.48); }
+    .portfolio-item:nth-child(6) { background: rgba(255,107,107,.48); }
+
+    /* ═══ RIGHT ═══ */
+    .invest-right {
+      flex: 1; min-width: 0; min-height: 0;
+      display: flex; flex-direction: column; gap: 8px; overflow: hidden;
+    }
+
+    .charts-row { display: flex; gap: 12px; flex-shrink: 0; }
+
+    .price-card {
+      flex: 1;
+      background: var(--color-card);
+      border-radius: var(--radius-panel);
+      padding: 12px 14px 10px;
+      display: flex; flex-direction: column;
+      height: 145px; overflow: hidden;
+      position: relative;
+      cursor: context-menu;
+      transition: background .2s, box-shadow .25s;
+      user-select: none;
+    }
+    .price-card::before {
+      content: '';
+      position: absolute; top:0; left:0; right:0; height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(91,168,255,.3) 50%, transparent 100%);
+      opacity: 0; transition: opacity .3s;
+    }
+    .price-card:hover::before { opacity: 1; }
+    .price-card:hover { background: #041e54; }
+    .price-card.ctx-active {
+      box-shadow: 0 0 0 1.5px rgba(91,168,255,.5), 0 0 24px rgba(91,168,255,.12);
+    }
+
+    .pc-top {
+      display: flex; align-items: center; gap: 10px;
+      flex-shrink: 0; margin-bottom: 9px;
+    }
+    .pc-logo-wrap { flex-shrink: 0; }
+    .pc-logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      object-fit: contain; display: block;
+    }
+    .pc-logo-fallback {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 700; color: #fff;
+    }
+    .pc-info { display: flex; flex-direction: column; gap: 2px; }
+    .pc-ticker { font-size: 15px; font-weight: 700; color: var(--color-white); line-height: 1; }
+    .pc-name   { font-size: 10px; color: var(--color-white-dim); font-weight: 400; }
+    .pc-price-wrap { margin-left: auto; text-align: right; }
+    .pc-price {
+      font-size: 18px; font-weight: 700; color: var(--color-white); line-height: 1;
+      transition: color .4s;
+    }
+    .pc-price.flash-up   { animation: flashUp .5s ease; }
+    .pc-price.flash-down { animation: flashDn .5s ease; }
+    @keyframes flashUp { 0%,100%{color:var(--color-white)} 30%{color:#22C55E} }
+    @keyframes flashDn { 0%,100%{color:var(--color-white)} 30%{color:#EF4444} }
+    .pc-change { font-size: 11px; font-weight: 600; margin-top: 3px; }
+    .pc-change.positive { color: var(--color-success); }
+    .pc-change.negative { color: var(--color-danger); }
+
+    .pc-divider {
+      height: 1px; background: rgba(255,255,255,.07);
+      flex-shrink: 0; margin-bottom: 8px;
+    }
+
+    .pc-notes {
+      flex: 1; min-height: 0;
+      overflow-y: auto;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .pc-notes::-webkit-scrollbar { width: 2px; }
+    .pc-notes::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 99px; }
+
+    .pc-note-empty {
+      font-size: 10px; color: rgba(255,255,255,.18);
+      font-style: italic; display: flex; align-items: center; gap: 5px;
+      padding: 1px 0;
+    }
+
+    .pc-note-item {
+      display: flex; align-items: center; gap: 6px;
+      padding: 3px 6px 3px 5px;
+      border-radius: 5px;
+      border-left: 2.5px solid transparent;
+      animation: noteSlideIn .22s cubic-bezier(.34,1.4,.64,1);
+      flex-shrink: 0;
+    }
+    .pc-note-item.buy  { background: rgba(34,197,94,.07);  border-left-color: var(--color-success); }
+    .pc-note-item.sell { background: rgba(239,68,68,.07);  border-left-color: var(--color-danger); }
+    @keyframes noteSlideIn {
+      from { opacity:0; transform:translateX(-8px) scale(.96); }
+      to   { opacity:1; transform:none; }
+    }
+    .pc-note-badge {
+      font-size: 8px; font-weight: 700; letter-spacing: .06em;
+      padding: 1px 5px; border-radius: 3px; flex-shrink: 0;
+      text-transform: uppercase;
+    }
+    .pc-note-item.buy  .pc-note-badge { background: rgba(34,197,94,.18); color: var(--color-success); }
+    .pc-note-item.sell .pc-note-badge { background: rgba(239,68,68,.18); color: var(--color-danger); }
+    .pc-note-text {
+      font-size: 14px; font-weight: 600; flex: 1; min-width: 0;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .pc-note-item.buy  .pc-note-text { color: rgba(134,239,172,.9); }
+    .pc-note-item.sell .pc-note-text { color: rgba(252,165,165,.9); }
+    .pc-note-date { font-size: 9px; color: rgba(255,255,255,.25); flex-shrink: 0; }
+    .pc-note-del {
+      width: 14px; height: 14px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: none; border: none;
+      font-size: 9px; color: rgba(255,255,255,.3);
+      cursor: pointer; border-radius: 3px; opacity: 0;
+      transition: opacity .1s, background .1s, color .1s;
+    }
+    .pc-note-item:hover .pc-note-del { opacity: 1; }
+    .pc-note-del:hover { background: rgba(239,68,68,.3); color: #fff; }
+
+    .pc-hint {
+      position: absolute; bottom: 6px; right: 10px;
+      font-size: 8px; color: rgba(255,255,255,.14);
+      letter-spacing: .03em; pointer-events: none;
+      transition: opacity .2s;
+    }
+    .price-card:hover .pc-hint { color: rgba(255,255,255,.28); }
+
+    /* ═══ SHORTCUTS ═══ */
+    .shortcuts-row {
+      display: flex; gap: 14.3px; flex-shrink: 0;
+      flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; align-items: center;
+    }
+    .shortcuts-row::-webkit-scrollbar { height: 2px; }
+    .shortcuts-row::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 99px; }
+    .shortcut-icon {
+      width: 68px; height: 68px; min-width: 68px;
+      border-radius: 16px; overflow: hidden; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      position: relative; flex-shrink: 0;
+      transition: transform .18s, box-shadow .18s;
+    }
+    .shortcut-icon:hover { box-shadow: 0 3px 9px rgba(0,0,0,.45); z-index: 99; }
+    .shortcut-icon:active { transform: scale(.95); }
+    .shortcut-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: 16px; display: block; }
+    .shortcut-icon img.svg-icon { width: 80%; height: 80%; object-fit: contain; border-radius: 0; }
+    .shortcut-letter { font-size: 22px; font-weight: 700; color: #fff; display: none; position: absolute; }
+    .sc-tooltip {
+      position: absolute; bottom: calc(100% + 6px); left: 50%;
+      transform: translateX(-50%);
+      background: #fff; border: 1px solid rgba(255,255,255,.1);
+      color: #fff; font-size: 10px; font-weight: 600;
+      padding: 3px 8px; border-radius: 5px;
+      white-space: nowrap; opacity: 0; pointer-events: none;
+      transition: opacity .1s; z-index: 100;
+    }
+    .shortcut-icon:hover .sc-tooltip { opacity: 1; }
+
+    /* ═══ BOTTOM ═══ */
+    .invest-bottom-wrap { flex: 1; min-height: 0; overflow: hidden; }
+    .invest-bottom-row { display: flex; gap: 10px; height: 100%; overflow: hidden; }
+
+    .news-card {
+      flex: 1; min-width: 0; min-height: 0;
+      background: var(--color-card); border-radius: var(--radius-panel);
+      padding: 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden;
+    }
+    .news-title-text { font-size: 22px; font-weight: 700; color: var(--color-white); flex-shrink: 0; letter-spacing: -.01em; line-height: 1; }
+    .news-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+    .news-list::-webkit-scrollbar { width: 2px; }
+    .news-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 99px; }
+    .news-item {
+      display: flex; flex-direction: column; gap: 1px;
+      padding: 6px 8px; border-radius: 6px;
+      cursor: pointer; border-left: 2px solid transparent;
+      transition: background .12s, border-color .12s;
+      text-decoration: none; flex-shrink: 0;
+    }
+    .news-item:hover { background: var(--color-white-faint); border-left-color: var(--color-accent-mid); }
+    .news-item-title { font-size: 11px; font-weight: 600; color: var(--color-white); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .news-item-meta { font-size: 9.5px; color: var(--color-white-dim); display: flex; gap: 6px; }
+    .news-item-source { color: var(--color-neon); font-weight: 600; }
+
+    .invest-right-stack { width: 220px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; }
+    .algo-card { background: var(--color-card); border-radius: var(--radius-panel); padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; overflow: hidden; }
+    .algo-note-text { flex: 1; font-size: 20px; font-weight: 700; color: var(--color-white); line-height: 1.3; overflow: hidden; word-break: break-word; }
+    .algo-buttons { display: flex; gap: 8px; flex-shrink: 0; }
+    .algo-btn { flex: 1; background: var(--color-accent-mid); color: var(--color-white); border: none; border-radius: 9px; padding: 10px 0; font-family: var(--font-main); font-weight: 600; font-size: 13px; cursor: pointer; letter-spacing: .02em; transition: background .12s, box-shadow .12s; }
+    .algo-btn:hover { background: var(--color-neon); box-shadow: var(--shadow-neon); }
+    .fng-card { flex-shrink: 0; height: 72px; border-radius: var(--radius-panel); display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 18px; background: #EF4444; transition: background .8s ease, box-shadow .8s ease; cursor: pointer; }
+    .fng-card-label { font-size: 16px; font-weight: 700; color: #fff; letter-spacing: .06em; text-transform: uppercase; }
+    .fng-card-value { font-size: 28px; font-weight: 700; color: #fff; line-height: 1; }
+
+    /* ═══ TRADE CONTEXT MENU ═══ */
+    .ctx-menu {
+      position: fixed; z-index: 9999;
+      background: rgba(3, 14, 40, 0.88);
+      backdrop-filter: blur(24px) saturate(1.6);
+      -webkit-backdrop-filter: blur(24px) saturate(1.6);
+      border: 1px solid rgba(91,168,255,.18);
+      border-radius: 13px;
+      padding: 8px 6px;
+      min-width: 218px;
+      box-shadow:
+        0 20px 60px rgba(0,0,0,.7),
+        0 0 0 1px rgba(255,255,255,.03),
+        inset 0 1px 0 rgba(255,255,255,.06);
+      animation: ctxPop .16s cubic-bezier(.34,1.56,.64,1);
+      transform-origin: top left;
+    }
+    @keyframes ctxPop {
+      from { opacity:0; transform: scale(.9) translateY(-6px); }
+      to   { opacity:1; transform: none; }
+    }
+    .ctx-menu.hidden { display: none; }
+
+    .ctx-header {
+      display: flex; align-items: center; gap: 8px;
+      padding: 2px 8px 8px; border-bottom: 1px solid rgba(255,255,255,.07);
+      margin-bottom: 7px;
+    }
+    .ctx-live-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #22C55E;
+      box-shadow: 0 0 6px #22C55E;
+      animation: liveDotPulse 1.8s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+    @keyframes liveDotPulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.8)} }
+    .ctx-header-info { display: flex; flex-direction: column; gap: 1px; }
+    .ctx-header-ticker { font-size: 13px; font-weight: 700; color: #fff; line-height: 1; }
+    .ctx-header-price  { font-size: 10px; color: rgba(255,255,255,.45); }
+    .ctx-header-close {
+      margin-left: auto;
+      width: 20px; height: 20px; border-radius: 5px;
+      background: rgba(255,255,255,.07); border: none;
+      color: rgba(255,255,255,.4); font-size: 11px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: background .1s, color .1s;
+    }
+    .ctx-header-close:hover { background: rgba(239,68,68,.3); color: #fff; }
+
+    .ctx-label {
+      font-size: 9px; font-weight: 700; letter-spacing: .1em;
+      color: rgba(255,255,255,.28); text-transform: uppercase;
+      padding: 0 8px 4px;
+    }
+
+    .ctx-inputs { display: flex; gap: 5px; padding: 0 4px; margin-bottom: 6px; }
+    .ctx-input {
+      flex: 1; background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.1); border-radius: 7px;
+      padding: 7px 9px; color: #fff;
+      font-family: var(--font-main); font-size: 11px; outline: none;
+      transition: border-color .15s, background .15s;
+      min-width: 0;
+    }
+    .ctx-input:focus { border-color: rgba(91,168,255,.5); background: rgba(255,255,255,.09); }
+    .ctx-input::placeholder { color: rgba(255,255,255,.2); }
+    .ctx-input[type="date"] { max-width: 108px; color-scheme: dark; }
+
+    .ctx-actions { display: flex; gap: 5px; padding: 0 4px; }
+    .ctx-btn {
+      flex: 1; border: none; border-radius: 8px;
+      padding: 10px 0; font-family: var(--font-main);
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      letter-spacing: .05em; text-transform: uppercase;
+      position: relative; overflow: hidden;
+      transition: transform .12s, box-shadow .15s;
+    }
+    .ctx-btn:active { transform: scale(.96); }
+    .ctx-btn::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: rgba(255,255,255,.14);
+      opacity: 0; transition: opacity .1s;
+    }
+    .ctx-btn:hover::before { opacity: 1; }
+    .ctx-btn-buy {
+      background: linear-gradient(135deg, #16A34A 0%, #22C55E 100%);
+      color: #fff; box-shadow: 0 3px 12px rgba(34,197,94,.3);
+    }
+    .ctx-btn-buy:hover { box-shadow: 0 5px 20px rgba(34,197,94,.5); }
+    .ctx-btn-sell {
+      background: linear-gradient(135deg, #B91C1C 0%, #F87171 100%);
+      color: #fff; box-shadow: 0 3px 12px rgba(239,68,68,.3);
+    }
+    .ctx-btn-sell:hover { box-shadow: 0 5px 20px rgba(239,68,68,.5); }
+
+    .ctx-kbd-hint {
+      text-align: center;
+      font-size: 8.5px; color: rgba(255,255,255,.18);
+      padding: 6px 8px 2px; letter-spacing: .02em;
+    }
+
+    /* ═══════════════════════════════════════
+       SHORTCUT PATH EDITOR POPUP
+    ═══════════════════════════════════════ */
+    .sc-path-backdrop {
+      position: fixed; inset: 0; z-index: 9997;
+      background: rgba(0,0,0,0);
+      pointer-events: none;
+      transition: background 0.18s ease;
+    }
+    .sc-path-backdrop.open {
+      pointer-events: all;
+    }
+
+    .sc-path-popup {
+      position: fixed; z-index: 9998;
+      background: rgba(3,14,40,0.92);
+      backdrop-filter: blur(20px) saturate(1.5);
+      -webkit-backdrop-filter: blur(20px) saturate(1.5);
+      border: 1px solid rgba(91,168,255,0.25);
+      border-radius: 12px;
+      padding: 12px 14px 11px 14px;
+      width: 300px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,.05);
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      opacity: 0;
+      transform: scale(0.95) translateY(5px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .sc-path-popup.open {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+
+    .sc-pop-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+    .sc-pop-name {
+      font-size: 12px; font-weight: 700; color: #fff;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .sc-pop-name-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--color-accent-mid);
+      box-shadow: 0 0 5px var(--color-accent-mid);
+    }
+    .sc-pop-close {
+      width: 18px; height: 18px;
+      background: rgba(255,255,255,.07); border: none;
+      color: rgba(255,255,255,.4); font-size: 10px;
+      border-radius: 4px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .1s, color .1s;
+    }
+    .sc-pop-close:hover { background: rgba(239,68,68,.3); color: #fff; }
+
+    .sc-pop-label {
+      font-size: 9px; font-weight: 700; letter-spacing: .08em;
+      color: rgba(255,255,255,.3); text-transform: uppercase;
+    }
+
+    .sc-pop-input {
+      width: 100%;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(91,168,255,.2);
+      border-radius: 7px;
+      color: #fff;
+      font-family: var(--font-main); font-size: 11px;
+      padding: 7px 10px; outline: none;
+      transition: border-color .15s, background .15s;
+    }
+    .sc-pop-input:focus { border-color: rgba(91,168,255,.55); background: rgba(255,255,255,.09); }
+    .sc-pop-input::placeholder { color: rgba(255,255,255,.2); }
+
+    .sc-pop-hint {
+      font-size: 9px; color: rgba(255,255,255,.25);
+      line-height: 1.5;
+    }
+
+    .sc-pop-actions {
+      display: flex; gap: 6px; justify-content: flex-end;
+      margin-top: 2px;
+    }
+    .sc-pop-btn {
+      font-family: var(--font-main); font-size: 11px; font-weight: 700;
+      border: none; border-radius: 7px;
+      padding: 6px 14px; cursor: pointer;
+      transition: opacity .15s, transform .12s;
+    }
+    .sc-pop-btn:active { transform: scale(0.95); }
+    .sc-pop-btn.cancel {
+      background: rgba(255,255,255,.08); color: rgba(255,255,255,.55);
+    }
+    .sc-pop-btn.cancel:hover { opacity: .8; }
+    .sc-pop-btn.save {
+      background: var(--color-accent-mid); color: #fff;
+    }
+    .sc-pop-btn.save:hover { opacity: .85; }
+
+    /* ═══ MODALS ═══ */
+    .invest-modal-wrap {
+      position: fixed; inset: 0; z-index: 8000;
+      display: flex; align-items: center; justify-content: center;
+      animation: fadeIn .18s ease;
+    }
+    .invest-modal-wrap.hidden { display: none !important; pointer-events: none !important; }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+    @keyframes slideUp { from{transform:translateY(18px) scale(.97);opacity:0} to{transform:none;opacity:1} }
+    .invest-modal-box {
+      width: 480px; background: #0d2d6e;
+      border: 1px solid rgba(91,168,255,.18); border-radius: 14px;
+      box-shadow: 0 8px 40px rgba(0,0,0,.6); overflow: hidden;
+      animation: slideUp .22s cubic-bezier(.34,1.4,.64,1);
+    }
+    .modal__header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .modal__title { font-size: 14px; font-weight: 600; color: #fff; }
+    .modal__close { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; background: transparent; border: none; border-radius: 6px; color: rgba(255,255,255,.5); font-size: 16px; cursor: pointer; transition: all .12s; }
+    .modal__close:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .modal__body { padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; max-height: 65vh; overflow-y: auto; }
+    .modal__body::-webkit-scrollbar { width: 3px; }
+    .modal__body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 99px; }
+    .modal__footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid rgba(255,255,255,.08); }
+
+    .btn { border: none; border-radius: 9px; padding: 9px 20px; font-family: var(--font-main); font-weight: 600; font-size: 13px; cursor: pointer; letter-spacing: .02em; transition: background .12s, box-shadow .12s; }
+    .btn-ghost { background: rgba(255,255,255,.08); color: rgba(255,255,255,.7); }
+    .btn-ghost:hover { background: rgba(255,255,255,.14); color: #fff; }
+    .btn-primary { background: var(--color-accent-mid); color: #fff; }
+    .btn-primary:hover { background: var(--color-neon); box-shadow: var(--shadow-neon); }
+
+    .portfolio-form-body { display: flex; flex-direction: column; gap: 8px; }
+    .port-slot { display: flex; align-items: center; gap: 8px; }
+    .port-slot-num { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .port-slot:nth-child(1) .port-slot-num { background: rgba(0,121,255,.8); }
+    .port-slot:nth-child(2) .port-slot-num { background: rgba(0,212,255,.8); }
+    .port-slot:nth-child(3) .port-slot-num { background: rgba(124,77,255,.8); }
+    .port-slot:nth-child(4) .port-slot-num { background: rgba(0,230,118,.8); }
+    .port-slot:nth-child(5) .port-slot-num { background: rgba(248,169,74,.8); }
+    .port-slot:nth-child(6) .port-slot-num { background: rgba(255,107,107,.8); }
+    .port-slot-col { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+    .port-slot-inputs { display: grid; grid-template-columns: 90px 1fr 55px; gap: 5px; }
+    .port-slot-hint { font-size: 9px; min-height: 11px; padding: 0 2px; color: var(--color-white-dim); }
+    .port-slot-hint.error   { color: var(--color-danger); }
+    .port-slot-hint.success { color: var(--color-success); }
+
+    .field__input { width: 100%; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 7px; padding: 7px 10px; color: #fff; font-family: var(--font-main); font-size: 11px; outline: none; transition: border-color .12s; }
+    .field__input:focus { border-color: var(--color-accent-mid); }
+    .field__input::placeholder { color: rgba(255,255,255,.25); }
+    .field__input.is-valid   { border-color: var(--color-success); }
+    .field__input.is-invalid { border-color: var(--color-danger); }
+    .field__textarea { width: 100%; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 7px; padding: 8px 12px; color: #fff; font-family: var(--font-main); font-size: 13px; outline: none; resize: none; min-height: 100px; transition: border-color .12s; }
+    .field__textarea:focus { border-color: var(--color-accent-mid); }
+    .field__textarea::placeholder { color: rgba(255,255,255,.25); }
+    .field__label { font-size: 11px; font-weight: 600; color: var(--color-white-dim); margin-bottom: 4px; display: block; }
+    .field { display: flex; flex-direction: column; }
+    .input-wrapper { position: relative; }
+    .input-wrapper .field__input { padding-right: 26px; }
+    .input-suffix { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; pointer-events: none; font-size: 11px; }
+    .ticker-validating { width: 10px; height: 10px; border: 1.5px solid rgba(255,255,255,.15); border-top-color: var(--color-neon); border-radius: 50%; animation: spin .6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .algo-char-count { text-align: right; font-size: 9.5px; color: var(--color-white-dim); margin-top: -6px; }
+    .algo-char-count.warning { color: #F8A94A; }
+    .algo-char-count.over    { color: var(--color-danger); }
+    .invest-loading { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 20px; color: var(--color-white-dim); font-size: 11px; }
+    .loading-spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.1); border-top-color: var(--color-neon); border-radius: 50%; animation: spin .6s linear infinite; }
+    .ticker-search-hint { font-size: 9px; color: var(--color-neon); cursor: pointer; text-decoration: underline; display: inline; }
+    .ticker-search-hint:hover { color: #fff; }
+  </style>
+</head>
+<body>
+
+<!-- ═══ Shortcut Path Editor ═══ -->
+<div class="sc-path-backdrop" id="scPathBackdrop" onclick="closeScPathPopup()"></div>
+<div class="sc-path-popup" id="scPathPopup">
+  <div class="sc-pop-header">
+    <div class="sc-pop-name">
+      <div class="sc-pop-name-dot"></div>
+      <span id="scPopName">Shortcut</span>
+    </div>
+    <button class="sc-pop-close" onclick="closeScPathPopup()">✕</button>
+  </div>
+  <div class="sc-pop-label">URL or App Path</div>
+  <input class="sc-pop-input" id="scPopInput" type="text" spellcheck="false"
+         placeholder="https://… or C:\path\to\app.lnk" />
+  <div class="sc-pop-hint">URL → opens in browser &nbsp;·&nbsp; File path → launches app</div>
+  <div class="sc-pop-actions">
+    <button class="sc-pop-btn cancel" onclick="closeScPathPopup()">Cancel</button>
+    <button class="sc-pop-btn save"   onclick="saveScPath()">Save</button>
+  </div>
+</div>
+
+<div class="invest-page" id="investPage">
+  <h2 class="invest-page-title">Investment Tracker</h2>
+  <div class="invest-layout">
+
+    <!-- ═══ LEFT: Portfolio ═══ -->
+    <div class="invest-left">
+      <div class="portfolio-card">
+        <button class="portfolio-edit-btn" id="portfolioEditBtn" title="Edit Portfolio">✎</button>
+        <div class="aura-circle-wrap">
+          <div class="aura-circle-container">
+            <div class="aura-layer aura-layer-3"></div>
+            <div class="aura-layer aura-layer-2"></div>
+            <div class="aura-layer aura-layer-1"></div>
+            <div class="aura-ring-spin" id="auraRing"></div>
+            <div class="aura-circle-inner" id="auraInner">
+              <div class="aura-daily-change positive" id="auraDailyChange">—</div>
+              <div class="aura-label">today</div>
+            </div>
+          </div>
+        </div>
+        <div class="portfolio-list" id="portfolioList">
+          <div class="invest-loading"><div class="loading-spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ RIGHT ═══ -->
+    <div class="invest-right">
+
+      <!-- Price Cards -->
+      <div class="charts-row">
+        <!-- BTC -->
+        <div class="price-card" id="priceCard0" oncontextmenu="openCtxMenu(event,0);return false;">
+          <div class="pc-top">
+            <div class="pc-logo-wrap" id="pcLogoWrap0"></div>
+            <div class="pc-info">
+              <div class="pc-ticker" id="pcTicker0">$BTC</div>
+              <div class="pc-name"   id="pcName0">Bitcoin</div>
+            </div>
+            <div class="pc-price-wrap">
+              <div class="pc-price"  id="pcPrice0">—</div>
+              <div class="pc-change" id="pcChange0">—</div>
+            </div>
+          </div>
+          <div class="pc-divider"></div>
+          <div class="pc-notes" id="pcNotes0"></div>
+          <div class="pc-hint">right-click · log trade</div>
+        </div>
+
+        <!-- AAPL -->
+        <div class="price-card" id="priceCard1" oncontextmenu="openCtxMenu(event,1);return false;">
+          <div class="pc-top">
+            <div class="pc-logo-wrap" id="pcLogoWrap1"></div>
+            <div class="pc-info">
+              <div class="pc-ticker" id="pcTicker1">$AAPL</div>
+              <div class="pc-name"   id="pcName1">Apple Inc.</div>
+            </div>
+            <div class="pc-price-wrap">
+              <div class="pc-price"  id="pcPrice1">—</div>
+              <div class="pc-change" id="pcChange1">—</div>
+            </div>
+          </div>
+          <div class="pc-divider"></div>
+          <div class="pc-notes" id="pcNotes1"></div>
+          <div class="pc-hint">right-click · log trade</div>
+        </div>
+      </div>
+
+      <!-- Shortcuts — rendered by JS -->
+      <div class="shortcuts-row" id="shortcutsRow"></div>
+
+      <!-- Bottom -->
+      <div class="invest-bottom-wrap">
+        <div class="invest-bottom-row">
+          <div class="news-card">
+            <div class="news-title-text">NEWS</div>
+            <div class="news-list" id="newsList">
+              <div class="invest-loading"><div class="loading-spinner"></div></div>
+            </div>
+          </div>
+          <div class="invest-right-stack">
+            <div class="algo-card">
+              <div class="algo-note-text" id="algoNoteText">—</div>
+              <div class="algo-buttons">
+                <button class="algo-btn" id="algoDoneBtn">Done</button>
+                <button class="algo-btn" id="algoEditBtn">Edit</button>
+              </div>
+            </div>
+            <div class="fng-card" id="fngCard"
+                 onclick="openExternal('https://alternative.me/crypto/fear-and-greed-index/')">
+              <span class="fng-card-label" id="fngLabel">—</span>
+              <span class="fng-card-value" id="fngValue">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Context Menu (trade log) ═══ -->
+<div class="ctx-menu hidden" id="ctxMenu">
+  <div class="ctx-header">
+    <div class="ctx-live-dot"></div>
+    <div class="ctx-header-info">
+      <div class="ctx-header-ticker" id="ctxTicker">BTC</div>
+      <div class="ctx-header-price"  id="ctxPrice">—</div>
+    </div>
+    <button class="ctx-header-close" onclick="closeCtxMenu()">✕</button>
+  </div>
+  <div class="ctx-label">Log Trade</div>
+  <div class="ctx-inputs">
+    <input class="ctx-input" id="ctxPriceInput" type="number" placeholder="Price" step="0.01" />
+    <input class="ctx-input" id="ctxDateInput"  type="date" />
+  </div>
+  <div class="ctx-actions">
+    <button class="ctx-btn ctx-btn-buy"  onclick="submitNote('buy')">▲ Buy</button>
+    <button class="ctx-btn ctx-btn-sell" onclick="submitNote('sell')">▼ Sell</button>
+  </div>
+  <div class="ctx-kbd-hint">Enter = Buy &nbsp;·&nbsp; Esc = Close</div>
+</div>
+
+<!-- ═══ Portfolio Modal ═══ -->
+<div class="invest-modal-wrap hidden" id="portfolioModal">
+  <div class="invest-modal-box">
+    <div class="modal__header">
+      <span class="modal__title">Edit Portfolio</span>
+      <button class="modal__close" id="portfolioModalClose">✕</button>
+    </div>
+    <div class="modal__body portfolio-form-body" id="portfolioFormBody"></div>
+    <div class="modal__footer">
+      <button class="btn btn-ghost" id="portfolioCancelBtn">Cancel</button>
+      <button class="btn btn-primary" id="portfolioSaveBtn">Save Portfolio</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Algo Modal ═══ -->
+<div class="invest-modal-wrap hidden" id="algoModal">
+  <div class="invest-modal-box">
+    <div class="modal__header">
+      <span class="modal__title" id="algoModalTitle">New Note</span>
+      <button class="modal__close" id="algoModalClose">✕</button>
+    </div>
+    <div class="modal__body" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="field">
+        <label class="field__label">Trading Note / Algorithm</label>
+        <textarea class="field__textarea" id="algoTextarea"
+          placeholder="e.g. SELL $BTC $100,000 — break of structure above HTF supply..."
+          maxlength="200"></textarea>
+        <div class="algo-char-count" id="algoCharCount">0 / 200</div>
+      </div>
+    </div>
+    <div class="modal__footer">
+      <button class="btn btn-ghost" id="algoCancelBtn">Cancel</button>
+      <button class="btn btn-primary" id="algoSubmitBtn">Save Note</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════
+   CONFIG
+══════════════════════════════════════════ */
+const API_BASE = 'http://127.0.0.1:8765';
+const SC_PATH_STORAGE_KEY = 'invest_shortcut_paths';
+
+const LOGO_URLS = {
+  BTC:  'https://assets.coingecko.com/coins/images/1/small/bitcoin.png',
+  ETH:  'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  ADA:  'https://assets.coingecko.com/coins/images/975/small/cardano.png',
+  SOL:  'https://assets.coingecko.com/coins/images/4128/small/solana.png',
+  BNB:  'https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png',
+  XRP:  'https://assets.coingecko.com/coins/images/44/small/xrp-symbol-white-128.png',
+  DOGE: 'https://assets.coingecko.com/coins/images/5/small/dogecoin.png',
+  AVAX: 'https://assets.coingecko.com/coins/images/12559/small/Avalanche_Circle_RedWhite_Trans.png',
+  DOT:  'https://assets.coingecko.com/coins/images/12171/small/polkadot.png',
+  MATIC:'https://assets.coingecko.com/coins/images/4713/small/matic-token-icon.png',
+  LTC:  'https://assets.coingecko.com/coins/images/2/small/litecoin.png',
+  LINK: 'https://assets.coingecko.com/coins/images/877/small/chainlink-new-logo.png',
+  UNI:  'https://assets.coingecko.com/coins/images/12504/small/uni.jpg',
+  ATOM: 'https://assets.coingecko.com/coins/images/1481/small/cosmos_hub.png',
+  AAPL: '../assets/vectors/apple.svg',
+  TSLA: '../assets/images/tslalogo.png',
+};
+const TICKER_COLORS = {
+  BTC:'#F7931A',ETH:'#627EEA',AAPL:'#555',TSLA:'#CC0000',
+  ADA:'#0033AD',SOL:'#9945FF',BNB:'#F3BA2F',XRP:'#00AAE4',
+  DOGE:'#C2A633',AVAX:'#E84142',DOT:'#E6007A',MATIC:'#8247E5',
+  ONDO:'#1A6EFF',BBCA:'#003087',
+};
+const SLOT_AURA = ['#0079FF','#00D4FF','#7C4DFF','#00E676','#F8A94A','#FF6B6B'];
+
+/* Default shortcuts — url is editable via right-click */
+const SHORTCUTS_DEFAULT = [
+  { label:'TradingView',   img:'../assets/images/tradingview.png', bg:'#131722', url:'https://www.tradingview.com/' },
+  { label:'ChatGPT',       img:'../assets/vectors/gpt.svg',        bg:'#10A37F', url:'https://chat.openai.com/' },
+  { label:'CoinMarketCap', img:'../assets/vectors/cmc.svg',        bg:'#0D1421', url:'https://coinmarketcap.com/' },
+  { label:'CoinGecko',     img:'../assets/images/coingecko.png',   bg:'#8DC63F', url:'https://www.coingecko.com/' },
+  { label:'Notion',        img:'../assets/vectors/notion.svg',     bg:'#FFFFFF', url:'https://www.notion.so/' },
+  { label:'DexScreener',   img:'../assets/images/dexscreener.png', bg:'#1A1A2E', url:'https://dexscreener.com/' },
+  { label:'CryptoRank',    img:'../assets/images/cryptorank.png',  bg:'#0E2C4A', url:'https://cryptorank.io/' },
+];
+
+const CG_ID = {
+  BTC:'bitcoin',ETH:'ethereum',ADA:'cardano',SOL:'solana',
+  BNB:'binancecoin',XRP:'ripple',DOGE:'dogecoin',AVAX:'avalanche-2',
+  DOT:'polkadot',MATIC:'matic-network',LTC:'litecoin',LINK:'chainlink',
+  UNI:'uniswap',ATOM:'cosmos',ONDO:'ondo-finance',
+};
+
+const PRICE_CARDS = [
+  { ticker:'BTC',  name:'Bitcoin',    logoKey:'BTC'  },
+  { ticker:'AAPL', name:'Apple Inc.', logoKey:'AAPL' },
+];
+
+// State
+let cardNotes   = { 0:[], 1:[] };
+let cardPrices  = { 0:null, 1:null };
+let portfolioData = [];
+let algoNote = '';
+let ctxCardIdx = null;
+
+/* ══════════════════════════════════════════
+   SHORTCUT PATH STORAGE
+══════════════════════════════════════════ */
+function loadScPaths() {
+  try {
+    const s = localStorage.getItem(SC_PATH_STORAGE_KEY);
+    return s ? JSON.parse(s) : {};
+  } catch { return {}; }
+}
+function saveScPaths(obj) {
+  try { localStorage.setItem(SC_PATH_STORAGE_KEY, JSON.stringify(obj)); } catch {}
+}
+function getScUrl(idx) {
+  const saved = loadScPaths();
+  return saved[idx] ?? SHORTCUTS_DEFAULT[idx]?.url ?? '';
+}
+function setScUrl(idx, val) {
+  const saved = loadScPaths();
+  saved[idx] = val;
+  saveScPaths(saved);
+}
+
+/* ══════════════════════════════════════════
+   SHORTCUT PATH POPUP
+══════════════════════════════════════════ */
+let _scPopIdx = null;
+
+function openScPathPopup(e, idx) {
+  e.preventDefault();
+  e.stopPropagation();
+  _scPopIdx = idx;
+
+  const backdrop = document.getElementById('scPathBackdrop');
+  const popup    = document.getElementById('scPathPopup');
+  const nameEl   = document.getElementById('scPopName');
+  const input    = document.getElementById('scPopInput');
+
+  nameEl.textContent = SHORTCUTS_DEFAULT[idx]?.label || `Shortcut ${idx+1}`;
+  input.value        = getScUrl(idx);
+  input.placeholder  = SHORTCUTS_DEFAULT[idx]?.url || 'https://…';
+
+  /* Position near cursor, clamp to viewport */
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const pw = 300, ph = 160;
+  let x = e.clientX, y = e.clientY;
+  if (x + pw > vw - 8) x = vw - pw - 8;
+  if (y + ph > vh - 8) y = vh - ph - 8;
+  popup.style.left = x + 'px';
+  popup.style.top  = y + 'px';
+
+  backdrop.classList.add('open');
+  popup.style.display = 'flex';
+
+  requestAnimationFrame(() => requestAnimationFrame(() => popup.classList.add('open')));
+  setTimeout(() => { input.focus(); input.select(); }, 80);
+}
+
+function closeScPathPopup() {
+  const backdrop = document.getElementById('scPathBackdrop');
+  const popup    = document.getElementById('scPathPopup');
+  backdrop.classList.remove('open');
+  popup.classList.remove('open');
+  setTimeout(() => { popup.style.display = 'none'; }, 180);
+  _scPopIdx = null;
+}
+
+function saveScPath() {
+  const val = document.getElementById('scPopInput').value.trim();
+  if (_scPopIdx !== null && val) {
+    setScUrl(_scPopIdx, val);
+    /* Update the rendered shortcut's onclick live */
+    const el = document.querySelector(`[data-sc-idx="${_scPopIdx}"]`);
+    if (el) el.dataset.scUrl = val;
+  }
+  closeScPathPopup();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && _scPopIdx !== null) { closeScPathPopup(); return; }
+  if (e.key === 'Enter'  && _scPopIdx !== null) { saveScPath(); return; }
+});
+
+/* ══════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════ */
+function isWebUrl(path) {
+  return /^https?:\/\//i.test((path||'').trim());
+}
+
+function openExternal(url) {
+  const panel = window.nikipanel ?? window.top?.nikipanel;
+  if (panel?.openExternal) panel.openExternal(url);
+  else window.open(url, '_blank');
+}
+
+function launchShortcut(idx) {
+  const url = getScUrl(idx);
+  if (!url) return;
+  if (isWebUrl(url)) {
+    openExternal(url);
+  } else {
+    /* App path — use nikipanel.launchApp */
+    const panel = window.nikipanel ?? window.top?.nikipanel;
+    if (panel?.launchApp) {
+      panel.launchApp(url).catch(e => console.error('[sc launch]', e));
+    } else if (window.electronAPI?.openPath) {
+      window.electronAPI.openPath(url);
+    } else {
+      console.warn('[sc] Cannot open:', url);
+    }
+  }
+}
+
+async function fetchJSON(path) {
+  const r = await fetch(API_BASE + path);
+  if (!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+async function putJSON(path, body) {
+  const r = await fetch(API_BASE + path, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+const fmt = v => {
+  if (v==null||isNaN(v)) return '—';
+  if (v>=1000) return '$'+Number(v).toLocaleString('en-US',{maximumFractionDigits:0});
+  return '$'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4});
+};
+const fmtC = v => (v==null||isNaN(v)) ? '—' : (v>=0?'+':'')+v.toFixed(2)+'%';
+const ago  = d => {
+  const s=Math.floor((Date.now()-new Date(d))/1000);
+  return s<60?s+'s ago':s<3600?Math.floor(s/60)+'m ago':s<86400?Math.floor(s/3600)+'h ago':Math.floor(s/86400)+'d ago';
+};
+const tColor = t => TICKER_COLORS[t?.toUpperCase()]||'#0079FF';
+
+/* ══════════════════════════════════════════
+   LOGO
+══════════════════════════════════════════ */
+function renderLogo(ticker, src, wrapId) {
+  const w = document.getElementById(wrapId);
+  if (!w) return;
+  const color = tColor(ticker);
+  const fb = `<div class="pc-logo-fallback" style="background:${color};">${(ticker||'?')[0].toUpperCase()}</div>`;
+  if (!src) { w.innerHTML = fb; return; }
+  const cdnFb = ticker?.toUpperCase() === 'AAPL' ? 'https://logo.clearbit.com/apple.com' : null;
+  const img = new Image();
+  img.className = 'pc-logo'; img.src = src; img.alt = ticker;
+  img.onload  = () => { w.innerHTML=''; w.appendChild(img); };
+  img.onerror = () => {
+    if (cdnFb && img.src !== cdnFb) { img.src = cdnFb; }
+    else { w.innerHTML = fb; }
+  };
+}
+
+/* ══════════════════════════════════════════
+   AURA
+══════════════════════════════════════════ */
+function setAuraColor(c) {
+  document.querySelectorAll('.aura-layer').forEach(el => el.style.setProperty('--aura-color',c));
+  const ring = document.getElementById('auraRing');
+  const inner = document.getElementById('auraInner');
+  if (ring)  { ring.style.borderTopColor=c; ring.style.borderRightColor=c; }
+  if (inner) { inner.style.borderColor=c; inner.style.boxShadow=`inset 0 0 30px rgba(0,0,0,.4),0 0 22px ${c}55`; }
+}
+function updateAura(pct, idx) {
+  setAuraColor(SLOT_AURA[idx??0]);
+  const el = document.getElementById('auraDailyChange');
+  if (!el) return;
+  el.textContent = fmtC(pct);
+  el.className = 'aura-daily-change '+(pct>=0?'positive':'negative');
+}
+
+/* ══════════════════════════════════════════
+   PORTFOLIO LIST
+══════════════════════════════════════════ */
+function renderPortfolioList(items) {
+  const el = document.getElementById('portfolioList');
+  if (!items?.length) { el.innerHTML=`<div style="color:var(--color-white-dim);font-size:12px;padding:8px;">Click ✎ to add items.</div>`; return; }
+  const tvUrl = t => {
+    const crypto=['BTC','ETH','BNB','SOL','XRP','ADA','AVAX','DOT','MATIC','DOGE','LTC','LINK','UNI','ATOM','ONDO'];
+    return crypto.includes(t?.toUpperCase())
+      ? `https://www.tradingview.com/symbols/${t.toUpperCase()}USDT/`
+      : `https://www.tradingview.com/symbols/${t.toUpperCase()}/`;
+  };
+  el.innerHTML = items.map(item=>`
+    <a class="portfolio-item" href="#" onclick="openExternal('${tvUrl(item.ticker)}');return false;">
+      <span>${item.ticker}</span><span>${fmt(item.price)}</span>
+    </a>`).join('');
+}
+
+/* ══════════════════════════════════════════
+   SHORTCUTS — with right-click path editor
+══════════════════════════════════════════ */
+function renderShortcuts() {
+  const row = document.getElementById('shortcutsRow');
+  row.innerHTML = SHORTCUTS_DEFAULT.map((s, i) => {
+    const isSvg = s.img?.toLowerCase().endsWith('.svg');
+    return `<div class="shortcut-icon"
+         data-sc-idx="${i}"
+         data-sc-url="${getScUrl(i)}"
+         style="background:${s.bg||'#1a2f4a'};"
+         onclick="launchShortcut(${i})"
+         oncontextmenu="openScPathPopup(event,${i});return false;"
+         title="${s.label}">
+      <img src="${s.img}" alt="${s.label}" ${isSvg?'class="svg-icon"':''}
+        onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+      <span class="shortcut-letter" style="display:none;">${s.label[0]}</span>
+      <span class="sc-tooltip">${s.label}</span>
+    </div>`;
+  }).join('');
+}
+
+/* ══════════════════════════════════════════
+   PRICE CARD RENDER
+══════════════════════════════════════════ */
+function renderPriceCard(idx, price, changePct) {
+  const card = PRICE_CARDS[idx];
+  const prevPrice = cardPrices[idx];
+  cardPrices[idx] = price;
+
+  document.getElementById(`pcTicker${idx}`).textContent = '$' + card.ticker;
+  document.getElementById(`pcName${idx}`).textContent   = card.name;
+
+  const priceEl = document.getElementById(`pcPrice${idx}`);
+  priceEl.textContent = fmt(price);
+
+  if (prevPrice !== null && price !== null && price !== prevPrice) {
+    const cls = price > prevPrice ? 'flash-up' : 'flash-down';
+    priceEl.classList.remove('flash-up','flash-down');
+    void priceEl.offsetWidth;
+    priceEl.classList.add(cls);
+    priceEl.addEventListener('animationend', () => priceEl.classList.remove(cls), {once:true});
+  }
+
+  const chgEl = document.getElementById(`pcChange${idx}`);
+  chgEl.textContent  = fmtC(changePct);
+  chgEl.className    = 'pc-change ' + ((changePct??0) >= 0 ? 'positive' : 'negative');
+
+  renderLogo(card.ticker, LOGO_URLS[card.logoKey], `pcLogoWrap${idx}`);
+  renderCardNotes(idx);
+}
+
+/* ══════════════════════════════════════════
+   NOTES
+══════════════════════════════════════════ */
+function loadNotes() {
+  try { const s = localStorage.getItem('invest_card_notes'); if(s) cardNotes = JSON.parse(s); } catch {}
+}
+function saveNotes() {
+  try { localStorage.setItem('invest_card_notes', JSON.stringify(cardNotes)); } catch {}
+}
+
+function renderCardNotes(idx) {
+  const el = document.getElementById(`pcNotes${idx}`);
+  if (!el) return;
+  const notes = cardNotes[idx] || [];
+  if (!notes.length) {
+    el.innerHTML = `<div class="pc-note-empty">
+      <svg width="11" height="11" viewBox="0 0 11 11" fill="none" style="flex-shrink:0">
+        <rect x="1" y="1" width="9" height="9" rx="2" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M3.5 5.5h4M5.5 3.5v4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+      right-click to log a trade
+    </div>`;
+    return;
+  }
+  el.innerHTML = notes.map((n, ni) => {
+    const priceStr = n.price ? fmt(parseFloat(n.price)) : '';
+    const parts = n.price ? [priceStr] : [n.date].filter(Boolean);
+    const label = n.type === 'buy' ? '▲ BUY' : '▼ SELL';
+    return `<div class="pc-note-item ${n.type}">
+      <span class="pc-note-badge">${label}</span>
+      <span class="pc-note-text">${parts.join(' · ') || n.type.toUpperCase()}</span>
+      ${n.date ? `<span class="pc-note-date">${n.date}</span>` : ''}
+      <button class="pc-note-del" onclick="deleteNote(${idx},${ni})" title="Remove">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function deleteNote(idx, ni) {
+  cardNotes[idx].splice(ni, 1);
+  saveNotes();
+  renderCardNotes(idx);
+}
+
+/* ══════════════════════════════════════════
+   TRADE CONTEXT MENU
+══════════════════════════════════════════ */
+function openCtxMenu(e, idx) {
+  e.preventDefault();
+  ctxCardIdx = idx;
+  const card = PRICE_CARDS[idx];
+  const menu = document.getElementById('ctxMenu');
+
+  document.getElementById('ctxTicker').textContent = '$' + card.ticker;
+  document.getElementById('ctxPrice').textContent  = document.getElementById(`pcPrice${idx}`).textContent;
+  document.getElementById('ctxDateInput').value   = new Date().toISOString().split('T')[0];
+  document.getElementById('ctxPriceInput').value  = '';
+  const rawPrice = cardPrices[idx];
+  document.getElementById('ctxPriceInput').placeholder = rawPrice ? rawPrice.toFixed(2) : 'Price';
+
+  menu.classList.remove('hidden');
+  const mw = 218, mh = 170;
+  let x = e.clientX, y = e.clientY;
+  if (x + mw > window.innerWidth  - 8) x = window.innerWidth  - mw - 8;
+  if (y + mh > window.innerHeight - 8) y = window.innerHeight - mh - 8;
+  menu.style.left = x + 'px';
+  menu.style.top  = y + 'px';
+
+  document.getElementById(`priceCard${idx}`)?.classList.add('ctx-active');
+  setTimeout(() => document.getElementById('ctxPriceInput').focus(), 60);
+}
+
+function closeCtxMenu() {
+  document.getElementById('ctxMenu').classList.add('hidden');
+  if (ctxCardIdx !== null) document.getElementById(`priceCard${ctxCardIdx}`)?.classList.remove('ctx-active');
+  ctxCardIdx = null;
+}
+
+function submitNote(type) {
+  if (ctxCardIdx === null) return;
+  const price = document.getElementById('ctxPriceInput').value.trim();
+  const date  = document.getElementById('ctxDateInput').value;
+  if (!cardNotes[ctxCardIdx]) cardNotes[ctxCardIdx] = [];
+  cardNotes[ctxCardIdx].unshift({ type, price, date });
+  saveNotes();
+  renderCardNotes(ctxCardIdx);
+  closeCtxMenu();
+}
+
+document.addEventListener('click', e => {
+  const menu = document.getElementById('ctxMenu');
+  if (!menu.classList.contains('hidden') && !menu.contains(e.target)) closeCtxMenu();
+  /* Close sc popup if clicking outside */
+  const scPop = document.getElementById('scPathPopup');
+  if (scPop.style.display !== 'none' && !scPop.contains(e.target)) closeScPathPopup();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeCtxMenu(); closeScPathPopup(); }
+  if (e.key === 'Enter' && ctxCardIdx !== null) {
+    const menu = document.getElementById('ctxMenu');
+    if (!menu.classList.contains('hidden')) submitNote('buy');
+  }
+});
+
+/* ══════════════════════════════════════════
+   PRICE FETCHERS
+══════════════════════════════════════════ */
+async function fetchBTCPrice() {
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true');
+    if (!r.ok) return null;
+    const d = await r.json();
+    return { price: d.bitcoin?.usd, change_pct: d.bitcoin?.usd_24h_change };
+  } catch { return null; }
+}
+
+async function fetchAAPLPrice() {
+  const proxies = [
+    url => `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
+    url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  ];
+  const url = 'https://query1.finance.yahoo.com/v8/finance/chart/AAPL?interval=1d&range=2d';
+  for (const makeProxy of proxies) {
+    try {
+      const r = await fetch(makeProxy(url), { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) continue;
+      const text = await r.text();
+      const parsed = JSON.parse(text);
+      const data = parsed.contents ? JSON.parse(parsed.contents) : parsed;
+      const meta = data?.chart?.result?.[0]?.meta;
+      if (!meta) continue;
+      const price = meta.regularMarketPrice;
+      const prev  = meta.chartPreviousClose;
+      return { price, change_pct: prev ? ((price-prev)/prev*100) : null };
+    } catch(e) { console.warn('[AAPL]', e.message); }
+  }
+  return null;
+}
+
+/* ══════════════════════════════════════════
+   NEWS
+══════════════════════════════════════════ */
+async function fetchNewsRSS() {
+  const proxies = [
+    url => `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
+    url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  ];
+  const feeds = ['https://cryptopanic.com/news/rss/','https://cointelegraph.com/rss','https://coindesk.com/arc/outboundfeeds/rss/'];
+  for (const feed of feeds) {
+    for (const proxy of proxies) {
+      try {
+        const r = await fetch(proxy(feed), {signal: AbortSignal.timeout(6000)});
+        if (!r.ok) continue;
+        let text;
+        if (proxy(feed).includes('allorigins')) { const d = await r.json(); text = d.contents; }
+        else { text = await r.text(); }
+        if (!text) continue;
+        const xml = new DOMParser().parseFromString(text, 'text/xml');
+        const items = [...xml.querySelectorAll('item')].slice(0, 15);
+        if (!items.length) continue;
+        const source = feed.includes('cryptopanic')?'CryptoPanic':feed.includes('cointelegraph')?'CoinTelegraph':'CoinDesk';
+        return items.map(item => ({
+          title: item.querySelector('title')?.textContent?.trim() || '',
+          url:   item.querySelector('link')?.textContent?.trim() || '#',
+          source, publishedAt: item.querySelector('pubDate')?.textContent || new Date().toISOString(),
+        }));
+      } catch {}
+    }
+  }
+  return null;
+}
+function renderNews(articles) {
+  const el = document.getElementById('newsList');
+  if (!articles?.length) { el.innerHTML=`<div style="color:var(--color-white-dim);font-size:12px;padding:8px;">No news available.</div>`; return; }
+  el.innerHTML = articles.map(a=>`
+    <a class="news-item" href="#" onclick="openExternal(${JSON.stringify(a.url)});return false;">
+      <div class="news-item-title">${a.title}</div>
+      <div class="news-item-meta"><span class="news-item-source">${a.source}</span><span>${ago(a.publishedAt)}</span></div>
+    </a>`).join('');
+}
+
+/* ══════════════════════════════════════════
+   FEAR & GREED
+══════════════════════════════════════════ */
+const fngLbl = v => v<=24?'EXTREME FEAR':v<=44?'FEAR':v<=55?'NEUTRAL':v<=75?'GREED':'EXTREME GREED';
+function renderFearGreed(value, label) {
+  const v = parseInt(value) || 0;
+  document.getElementById('fngLabel').textContent = (label || fngLbl(v)).toUpperCase();
+  document.getElementById('fngValue').textContent = v;
+  const card = document.getElementById('fngCard');
+  const bg = v<=25?'#EF4444':v<=44?'#F97316':v<=55?'#0079FF':v<=75?'#22C55E':'#16A34A';
+  card.style.background = bg;
+  card.style.boxShadow = `0 0 20px ${bg}66`;
+}
+async function fetchFNG() {
+  try {
+    const r = await fetch('https://api.alternative.me/fng/?limit=1');
+    if (!r.ok) return null;
+    const d = await r.json();
+    return { value: d.data[0].value, label: d.data[0].value_classification };
+  } catch { return null; }
+}
+
+/* ══════════════════════════════════════════
+   TICKER VALIDATION
+══════════════════════════════════════════ */
+async function validateTickerRemote(ticker) {
+  try { const r = await fetchJSON(`/api/invest/validate-ticker?symbol=${encodeURIComponent(ticker)}`); if(r.valid) return {valid:true,name:r.name}; } catch {}
+  try {
+    const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(ticker)}&quotesCount=1&newsCount=0`;
+    const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,{signal:AbortSignal.timeout(5000)});
+    if (r.ok) {
+      const d = await r.json();
+      const data = JSON.parse(d.contents);
+      const quote = data?.quotes?.[0];
+      if (quote && quote.symbol?.toUpperCase() === ticker.toUpperCase()) return {valid:true,name:quote.shortname||ticker};
+      if (quote) return {valid:true,name:quote.shortname||ticker,hint:`Found as ${quote.symbol}`};
+    }
+  } catch {}
+  if (CG_ID[ticker]) return {valid:true,name:ticker};
+  return {valid:false,message:`'${ticker}' not found. Check ticker spelling (e.g. BTC, AAPL, BBCA.JK)`};
+}
+
+/* ══════════════════════════════════════════
+   MAIN DATA LOADER
+══════════════════════════════════════════ */
+async function loadInvestData() {
+  loadFixedPrices();
+  let apiOk = false;
+  try {
+    const data = await fetchJSON('/api/invest/summary');
+    apiOk = true;
+    portfolioData = data.portfolio || [];
+    renderPortfolioList(portfolioData);
+    const total = portfolioData.reduce((s,i)=>s+(parseFloat(i.weight)||0),0)||1;
+    const wChg  = portfolioData.reduce((s,i)=>s+(parseFloat(i.change_pct)||0)*((parseFloat(i.weight)||0)/total),0);
+    updateAura(wChg, 0);
+    renderNews(data.news || []);
+    algoNote = data.algo_note || '';
+    document.getElementById('algoNoteText').textContent = algoNote || 'No note yet.';
+    renderFearGreed(data.fear_greed?.value, data.fear_greed?.label);
+  } catch(err) { console.warn('[Invest] Backend unavailable:', err.message); }
+  if (!apiOk) {
+    try { const s = localStorage.getItem('invest_portfolio'); if(s) portfolioData=JSON.parse(s); } catch {}
+    renderPortfolioList(portfolioData);
+    algoNote = localStorage.getItem('invest_algo_note') || '';
+    document.getElementById('algoNoteText').textContent = algoNote || 'No note yet.';
+    updateAura(0, 0);
+  }
+  const [fng, news] = await Promise.allSettled([fetchFNG(), fetchNewsRSS()]);
+  if (fng.value  != null) renderFearGreed(fng.value.value, fng.value.label);
+  if (news.value != null) renderNews(news.value);
+}
+
+async function loadFixedPrices() {
+  fetchBTCPrice().then(d => renderPriceCard(0, d?.price, d?.change_pct)).catch(() => renderPriceCard(0, null, null));
+  fetchAAPLPrice().then(d => renderPriceCard(1, d?.price, d?.change_pct)).catch(() => renderPriceCard(1, null, null));
+}
+
+/* ══════════════════════════════════════════
+   PORTFOLIO FORM
+══════════════════════════════════════════ */
+function openPortfolioModal() { renderPortfolioForm(portfolioData); openModal('portfolioModal'); }
+function renderPortfolioForm(existing) {
+  document.getElementById('portfolioFormBody').innerHTML =
+    Array.from({length:6}, (_,i) => {
+      const s = existing[i];
+      return `<div class="port-slot" id="slot_${i}">
+        <span class="port-slot-num">${i+1}</span>
+        <div class="port-slot-col">
+          <div class="port-slot-inputs">
+            <div class="input-wrapper">
+              <input class="field__input" id="slot_ticker_${i}" placeholder="TICKER" value="${s?.ticker||''}" maxlength="15" style="text-transform:uppercase;"/>
+              <span class="input-suffix" id="slot_suffix_${i}">${s?.ticker?'<span style="color:#22C55E;font-size:14px;">✓</span>':''}</span>
+            </div>
+            <input class="field__input" id="slot_name_${i}" placeholder="Name" value="${s?.name||''}" maxlength="40"/>
+            <input class="field__input" id="slot_weight_${i}" placeholder="Wt%" type="number" min="0" max="100" value="${s?.weight||''}"/>
+          </div>
+          <div class="port-slot-hint" id="slot_hint_${i}">
+            ${s?.ticker?'':'<span class="ticker-search-hint" onclick="openExternal(\'https://finance.yahoo.com/lookup/\')">Search ticker ↗</span>'}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  for (let i=0;i<6;i++) {
+    const ti = document.getElementById(`slot_ticker_${i}`);
+    ti.addEventListener('input', ()=>{ti.value=ti.value.toUpperCase();clearHint(i);});
+    ti.addEventListener('blur',  ()=>validateTicker(i));
+  }
+}
+let vtimers={};
+async function validateTicker(i) {
+  const input=document.getElementById(`slot_ticker_${i}`),hint=document.getElementById(`slot_hint_${i}`),suf=document.getElementById(`slot_suffix_${i}`),t=input.value.trim().toUpperCase();
+  if(!t){clearHint(i);return;}
+  suf.innerHTML='<div class="ticker-validating"></div>';
+  input.classList.remove('is-valid','is-invalid');
+  clearTimeout(vtimers[i]);
+  vtimers[i]=setTimeout(async()=>{
+    const result=await validateTickerRemote(t);
+    if(result.valid){
+      input.classList.add('is-valid');suf.innerHTML='<span style="color:#22C55E;font-size:14px;">✓</span>';
+      hint.textContent=result.hint||result.name||t;hint.className='port-slot-hint success';
+      const ni=document.getElementById(`slot_name_${i}`);if(!ni.value&&result.name)ni.value=result.name;
+    } else setInvalid(i,result.message||'Invalid ticker');
+  },600);
+}
+function setInvalid(i,msg){
+  document.getElementById(`slot_ticker_${i}`).classList.add('is-invalid');
+  document.getElementById(`slot_suffix_${i}`).innerHTML='<span style="color:#EF4444;font-size:14px;">✗</span>';
+  const h=document.getElementById(`slot_hint_${i}`);h.textContent=msg;h.className='port-slot-hint error';
+}
+function clearHint(i){
+  document.getElementById(`slot_ticker_${i}`)?.classList.remove('is-valid','is-invalid');
+  const s=document.getElementById(`slot_suffix_${i}`);if(s)s.innerHTML='';
+  const h=document.getElementById(`slot_hint_${i}`);
+  if(h)h.innerHTML='<span class="ticker-search-hint" onclick="openExternal(\'https://finance.yahoo.com/lookup/\')">Search ticker ↗</span>';
+}
+async function savePortfolio(){
+  const items=[];
+  for(let i=0;i<6;i++){
+    const t=document.getElementById(`slot_ticker_${i}`)?.value.trim().toUpperCase();
+    if(!t) continue;
+    if(document.getElementById(`slot_ticker_${i}`).classList.contains('is-invalid')){
+      const h=document.getElementById(`slot_hint_${i}`);h.textContent='Fix invalid ticker first';h.className='port-slot-hint error';return;
+    }
+    items.push({ticker:t,name:document.getElementById(`slot_name_${i}`)?.value.trim(),weight:parseFloat(document.getElementById(`slot_weight_${i}`)?.value)||0});
+  }
+  if(items.reduce((s,x)=>s+x.weight,0)>100){alert('Total weight cannot exceed 100%');return;}
+  const btn=document.getElementById('portfolioSaveBtn');
+  btn.disabled=true;btn.textContent='Saving...';
+  try{await putJSON('/api/invest/portfolio',{items});}catch{console.warn('API save failed');}
+  localStorage.setItem('invest_portfolio',JSON.stringify(items));
+  portfolioData=items;renderPortfolioList(items);closeModal('portfolioModal');
+  btn.disabled=false;btn.textContent='Save Portfolio';
+}
+
+/* ══════════════════════════════════════════
+   ALGO FORM
+══════════════════════════════════════════ */
+function openAlgoModal(mode='new'){
+  document.getElementById('algoModalTitle').textContent=mode==='edit'?'Edit Note':'New Note';
+  document.getElementById('algoTextarea').value=mode==='edit'?algoNote:'';
+  updateCharCount();openModal('algoModal');
+}
+function updateCharCount(){
+  const l=document.getElementById('algoTextarea').value.length;
+  const el=document.getElementById('algoCharCount');
+  el.textContent=`${l} / 200`;
+  el.className='algo-char-count'+(l>180?' over':l>150?' warning':'');
+}
+async function saveAlgoNote(){
+  const note=document.getElementById('algoTextarea').value.trim();
+  if(note.length>200){alert('Note must be ≤ 200 chars');return;}
+  const btn=document.getElementById('algoSubmitBtn');
+  btn.disabled=true;btn.textContent='Saving...';
+  try{await putJSON('/api/invest/algo-note',{note});}catch{}
+  localStorage.setItem('invest_algo_note',note);
+  algoNote=note;document.getElementById('algoNoteText').textContent=note||'No note yet.';
+  closeModal('algoModal');btn.disabled=false;btn.textContent='Save Note';
+}
+
+/* ══════════════════════════════════════════
+   MODAL + EVENTS
+══════════════════════════════════════════ */
+const openModal  = id => document.getElementById(id).classList.remove('hidden');
+const closeModal = id => document.getElementById(id).classList.add('hidden');
+
+function bindEvents(){
+  document.getElementById('portfolioEditBtn').addEventListener('click', openPortfolioModal);
+  document.getElementById('portfolioModalClose').addEventListener('click', ()=>closeModal('portfolioModal'));
+  document.getElementById('portfolioCancelBtn').addEventListener('click', ()=>closeModal('portfolioModal'));
+  document.getElementById('portfolioSaveBtn').addEventListener('click', savePortfolio);
+  document.getElementById('algoDoneBtn').addEventListener('click', ()=>openAlgoModal('new'));
+  document.getElementById('algoEditBtn').addEventListener('click', ()=>openAlgoModal('edit'));
+  document.getElementById('algoModalClose').addEventListener('click', ()=>closeModal('algoModal'));
+  document.getElementById('algoCancelBtn').addEventListener('click', ()=>closeModal('algoModal'));
+  document.getElementById('algoSubmitBtn').addEventListener('click', saveAlgoNote);
+  document.getElementById('algoTextarea').addEventListener('input', updateCharCount);
+  ['portfolioModal','algoModal'].forEach(id=>{
+    document.getElementById(id).addEventListener('click',e=>{
+      if(e.target===document.getElementById(id))closeModal(id);
+    });
+  });
+}
+
+/* ══════════════════════════════════════════
+   INIT
+══════════════════════════════════════════ */
+let _ready = false;
+function init(){
+  if(_ready) return; _ready=true;
+  loadNotes();
+  bindEvents();
+  renderShortcuts();
+  renderPriceCard(0, null, null);
+  renderPriceCard(1, null, null);
+  loadInvestData();
+  setInterval(loadInvestData, 60_000);
+}
+document.readyState === 'loading'
+  ? document.addEventListener('DOMContentLoaded', init)
+  : setTimeout(init, 0);
+</script>
+</body>
+</html>

@@ -1,0 +1,2099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Home</title>
+  <link rel="stylesheet" href="../styles/home.css" />
+  <style>
+    /* ═══════════════════════════════════════════
+       GAME CARD — Valorant
+    ═══════════════════════════════════════════ */
+    .game-card {
+      position: relative;
+      overflow: visible; /* allow char to overflow top */
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 22px 24px 26px 24px;
+
+      /* gradient: #0079FF → transparent right */
+      background: linear-gradient(
+        105deg,
+        #0079FF 0%,
+        #0055cc 30%,
+        #003899 45%,
+        rgba(0, 47, 121, 0.05) 60%
+      );
+    }
+
+    /* dim / vignette on the right so text stays readable */
+    .game-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      background: linear-gradient(
+        90deg,
+        rgba(0,121,255,.18) 0%,
+        transparent 55%
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* ── Playtime badge ── */
+    .gc-badge {
+      position: absolute;
+      top: 9px;
+      left: 20px;
+      background: #011D51;
+      color: #0079FF;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 99px;
+      letter-spacing: .4px;
+      z-index: 3;
+    }
+
+    /* ── Character image — overflow top ── */
+    .gc-char {
+      position: absolute;
+      right: 0px;
+      bottom: 0;
+      height: 140%;
+      width: auto;
+      object-fit: contain;
+      object-position: bottom;
+      z-index: 2;
+      pointer-events: none;
+      filter: drop-shadow(-6px 0 24px rgba(0,0,0,.45));
+    }
+
+    /* ── Text block — pushed to bottom ── */
+    .gc-body {
+    margin-bottom: -14px;
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-width: 68%;
+    }
+
+    .gc-title {
+      font-family: 'Inter', sans-serif;
+      font-size: 34px;
+      font-weight: 700;
+      color: #F2F5FA;
+      line-height: 1.1;
+    }
+
+    .gc-desc {
+      font-family: 'Inter', sans-serif;
+      font-size: 8px;
+      font-weight: 400;
+      color: rgba(242,245,250,.65);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 3px;
+    }
+
+    /* ── Footer row: logo LEFT + button RIGHT, vertically centered ── */
+    .gc-footer {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 0px;
+    }
+
+    .gc-logo {
+      height: 22px;
+      width: auto;
+      object-fit: contain;
+      object-position: left;
+      flex-shrink: 0;
+      cursor: context-menu;
+    }
+
+    .gc-start-btn {
+      background: #F2F5FA;
+      color: #011D51;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .6px;
+      border: none;
+      border-radius: 99px;
+      padding: 8px 28px;
+      cursor: pointer;
+      transition: background .15s, transform .12s;
+    }
+    .gc-start-btn:hover  { background: #d0e8ff; transform: scale(1.04); }
+    .gc-start-btn:active { transform: scale(.97); }
+      .deadlines {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 14px 14px 12px 14px;
+    overflow: hidden;
+  }
+
+  /* Header row */
+  .dl-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+  .dl-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: #F2F5FA;
+    letter-spacing: .4px;
+  }
+  .dl-refresh {
+    background: none;
+    border: none;
+    color: rgba(242,245,250,.35);
+    font-size: 14px;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+    transition: color .2s, transform .35s;
+  }
+  .dl-refresh:hover { color: #0079FF; transform: rotate(180deg); }
+  .dl-refresh.spinning { animation: dl-spin .45s linear; }
+  @keyframes dl-spin { to { transform: rotate(360deg); } }
+
+  /* Scrollable list */
+  .dl-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .dl-list::-webkit-scrollbar { display: none; }
+
+  /* Empty / loading state */
+  .dl-loading, .dl-empty {
+    font-family: 'Inter', sans-serif;
+    font-size: 10.5px;
+    color: rgba(242,245,250,.3);
+    text-align: center;
+    padding: 14px 0;
+  }
+
+  /* ── Task item ── */
+  .dl-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    background: rgba(0,121,255,.08);
+    border-left: 2px solid #0055cc;
+    border-radius: 7px;
+    cursor: default;
+    transition: background .15s, border-color .15s;
+    text-decoration: none;
+  }
+  .dl-item:hover {
+    background: rgba(0,121,255,.16);
+    border-color: #0079FF;
+  }
+  /* Bullet dot */
+  .dl-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #0079FF;
+    flex-shrink: 0;
+  }
+  /* Task name */
+  .dl-name {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    color: #F2F5FA;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Time badge */
+  .dl-time {
+    font-family: 'Inter', sans-serif;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #0079FF;
+    letter-spacing: .3px;
+    flex-shrink: 0;
+  }
+  /* Task with link — underline hint */
+  .dl-item[href]:hover .dl-name {
+    text-decoration: underline;
+    text-decoration-color: rgba(242,245,250,.4);
+  }
+  /* Overdue tint */
+  .dl-item.overdue {
+    border-color: #cc2244;
+  }
+  .dl-item.overdue .dl-dot { background: #cc2244; }
+  .dl-item.overdue .dl-time { color: #ff4466; }
+
+  /* ── CRM cell content layout ── */
+  .crm-cell {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px 9px 7px 9px;
+    cursor: pointer;
+    transition: transform .13s, box-shadow .13s;
+  }
+  .crm-cell:hover  { transform: scale(1.03); box-shadow: 0 4px 18px rgba(0,0,0,.38); }
+  .crm-cell:active { transform: scale(.97); }
+
+  /* Accent bar at top — color driven by CSS var */
+  .crm-cell::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 9px 9px 0 0;
+    background: var(--crm-accent, #0079FF);
+    transition: background .2s;
+  }
+
+  /* Date / deadline line */
+  .crm-date {
+    font-family: 'Inter', sans-serif;
+    font-size: 9px;
+    font-weight: 700;
+    color: rgba(242,245,250,.75);
+    letter-spacing: .2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 3px;
+    min-height: 12px;
+  }
+
+  /* Client name */
+  .crm-name {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: #F2F5FA;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 1;
+    margin: 4px 0 5px;
+  }
+
+  /* Status badge pill */
+  .crm-badge {
+    display: inline-block;
+    align-self: flex-start;
+    font-family: 'Inter', sans-serif;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .55px;
+    padding: 2px 7px 2px 7px;
+    border-radius: 5px;
+    background: var(--crm-accent, #0079FF);
+    color: #fff;
+    line-height: 1.5;
+    /* badge text color auto-contrast for light accents */
+  }
+  /* Dark text for light-colored badges */
+  .crm-badge.dark-text { color: #011D51; }
+
+  /* Empty slot */
+  .crm-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    font-family: 'Inter', sans-serif;
+    font-size: 20px;
+    color: rgba(242,245,250,.07);
+    pointer-events: none;
+    user-select: none;
+  }
+  </style>
+<style>
+  /* ── Char block override ── */
+  .char-block {
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    background: linear-gradient(180deg,
+    #F2F5FA 0%,
+    rgba(242, 245, 250, 0.5) 20%,
+    rgba(0, 47, 121, 0.05) 80%
+);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+  }
+
+  /* Character image — fill full height, centered */
+  .char-img {
+    height: 100%;
+    width: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+    display: block;
+    position: relative;
+    z-index: 1;
+    transition: filter .3s ease;
+    pointer-events: none;
+    draggable: false;
+    cursor: context-menu;
+  }
+
+  /* Dark overlay — hidden by default, shown when playing */
+  .char-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0);
+    z-index: 2;
+    transition: background .35s ease;
+    pointer-events: none;
+    border-radius: inherit;
+  }
+  .char-block.playing .char-overlay {
+    background: rgba(0, 0, 0, 0.38);
+  }
+
+  /* Playing pulse on border */
+  .char-block.playing {
+    box-shadow: 0 0 0 2px #0079FF inset;
+    animation: char-pulse 2s ease-in-out infinite;
+  }
+  @keyframes char-pulse {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(0,121,255,.5) inset, 0 0 12px rgba(0,121,255,.2); }
+    50%       { box-shadow: 0 0 0 2px rgba(0,121,255,1)  inset, 0 0 22px rgba(0,121,255,.4); }
+  }
+
+  /* Active press feedback */
+  .char-block:active { filter: brightness(.85); }
+
+  /* ── Context menu ── */
+  .char-ctx-menu {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    background: #011D51;
+    border: 1px solid rgba(0,121,255,.4);
+    border-radius: 9px;
+    overflow: hidden;
+    z-index: 10;
+    display: none;
+    flex-direction: column;
+    min-width: 110px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.5);
+  }
+  .char-ctx-menu.open { display: flex; }
+  .char-ctx-item {
+    font-family: 'Inter', sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #F2F5FA;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: background .12s;
+    white-space: nowrap;
+  }
+  .char-ctx-item:hover { background: rgba(0,121,255,.25); }
+</style>
+<style>
+  /* ── Quick link item ── */
+  .ql-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 0 14px;
+    cursor: pointer;
+    transition: background .15s, transform .12s;
+    overflow: hidden;
+  }
+  .ql-item:hover  {
+    background: rgba(0,121,255,.12);
+    transform: translateX(3px);
+  }
+  .ql-item:active { transform: translateX(1px) scale(.98); filter: brightness(.88); }
+
+  /* Icon */
+  .ql-icon {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    border-radius: 9px;
+    flex-shrink: 0;
+  }
+
+  /* Text block */
+  .ql-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    flex: 1;
+    min-width: 0;
+  }
+  .ql-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: #F2F5FA;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ql-sub {
+    font-family: 'Inter', sans-serif;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: #115AB9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Arrow chevron */
+  .ql-arrow {
+    font-size: 18px;
+    font-weight: 700;
+    color: #115AB9;
+    flex-shrink: 0;
+    line-height: 1;
+    transition: transform .15s, color .15s;
+  }
+  .ql-item:hover .ql-arrow {
+    transform: translateX(3px);
+    color: #0079FF;
+  }
+</style>
+
+<style>
+  .pc-status-circle {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #011D51;
+    overflow: hidden;
+    border-radius: 14px;
+  }
+
+  /* ── Aura layers ── */
+  .pcs-aura-layer {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .pcs-layer-1 {
+    width: 55%; height: 55%;
+    background: radial-gradient(circle, transparent 28%, #0079FF 68%, transparent 100%);
+    opacity: .40;
+    animation: pcsAura 3s ease-in-out infinite;
+  }
+  .pcs-layer-2 {
+    width: 72%; height: 72%;
+    background: radial-gradient(circle, transparent 33%, #0079FF 63%, transparent 100%);
+    opacity: .20;
+    animation: pcsAura 3s ease-in-out 1s infinite;
+  }
+  .pcs-layer-3 {
+    width: 88%; height: 88%;
+    background: radial-gradient(circle, transparent 38%, #0055cc 60%, transparent 100%);
+    opacity: .10;
+    animation: pcsAura 3s ease-in-out 2s infinite;
+  }
+  @keyframes pcsAura {
+    0%,100% { opacity: .45; transform: scale(1);    }
+    50%      { opacity: .12; transform: scale(1.06); }
+  }
+
+  /* ── Spinning rings ── */
+  .pcs-ring-spin {
+    position: absolute;
+    width: 58%; height: 58%;
+    border-radius: 50%;
+    border: 1.5px solid transparent;
+    border-top-color: #0079FF;
+    border-right-color: #0079FF;
+    opacity: .65;
+    animation: pcsRotate 4s linear infinite;
+    pointer-events: none;
+  }
+  .pcs-ring-spin-2 {
+    width: 74%; height: 74%;
+    border-width: 1px;
+    border-top-color: #00C2FF;
+    border-right-color: transparent;
+    border-bottom-color: #00C2FF;
+    border-left-color: transparent;
+    opacity: .35;
+    animation: pcsRotate 7s linear infinite reverse;
+  }
+  @keyframes pcsRotate { to { transform: rotate(360deg); } }
+
+  /* ── Center text ── */
+  .pcs-inner {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    pointer-events: none;
+    background: rgba(1,29,81,.55);
+    border-radius: 50%;
+    width: 52%; height: 52%;
+    justify-content: center;
+    border: 1.5px solid rgba(0,121,255,.4);
+    box-shadow: inset 0 0 20px rgba(0,0,0,.5), 0 0 18px rgba(0,121,255,.25);
+  }
+  .pcs-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 9px;
+    font-weight: 600;
+    color: #115AB9;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+  }
+  .pcs-value {
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    color: #F2F5FA;
+    letter-spacing: .3px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+</style>
+
+
+<style>
+  /* ── Ticker row layout ── */
+  .ticker-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    cursor: default;
+    transition: background .15s;
+  }
+  .ticker-row:hover { background: rgba(0,121,255,.10); }
+
+  /* Icon */
+  .tk-icon {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    border-radius: 7px;
+    flex-shrink: 0;
+  }
+
+  /* Price */
+  .tk-price {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: #F2F5FA;
+    letter-spacing: .2px;
+    flex: 1;
+  }
+
+  /* Change % badge */
+  .tk-change {
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 5px;
+    letter-spacing: .3px;
+    flex-shrink: 0;
+    min-width: 46px;
+    text-align: center;
+  }
+  .tk-change.up   { background: rgba(0,216,134,.18); color: #00D886; }
+  .tk-change.down { background: rgba(255,50,80,.18);  color: #FF3250; }
+  .tk-change.flat { background: rgba(242,245,250,.10); color: rgba(242,245,250,.5); }
+
+  /* Symbol */
+  .tk-symbol {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: #115AB9;
+    letter-spacing: .3px;
+    flex-shrink: 0;
+    min-width: 44px;
+    text-align: right;
+  }
+</style>
+
+<style>
+  .music-section {
+    width: 327px;
+    height: 94px;
+    background: #011D51;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 0 16px 0 12px;
+    position: relative;
+    overflow: hidden;
+    z-index: 50;
+    box-sizing: border-box;
+  }
+
+  /* ── Play button ── */
+  .ms-play {
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    background: #0079FF;
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: transform .12s, opacity .12s;
+  }
+  .ms-play:hover  { opacity: .85; }
+  .ms-play:active { transform: scale(.9); }
+  .ms-play svg, .ms-play img { width: 48px; height: 48px; object-fit: contain; pointer-events: none; margin-left:1px}
+
+  /* ── Center ── */
+  .ms-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 0 14px;
+    min-width: 0;
+  }
+
+  .ms-top-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .ms-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: #F2F5FA;
+    white-space: nowrap;
+    letter-spacing: .2px;
+    cursor: context-menu;
+    user-select: none;
+  }
+  .ms-status {
+    font-family: 'Inter', sans-serif;
+    font-size: 9px;
+    font-weight: 500;
+    color: #0079FF;
+    white-space: nowrap;
+    letter-spacing: .3px;
+  }
+
+  /* Song progress bar */
+  .ms-prog-track {
+    width: 100%;
+    height: 2px;
+    background: rgba(242,245,250,.1);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .ms-prog-fill {
+    height: 100%;
+    width: 0%;
+    background: #0079FF;
+    border-radius: 99px;
+    transition: width .5s linear;
+  }
+
+  /* Timer row */
+  .ms-bot-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .ms-timer-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 8.5px;
+    font-weight: 600;
+    color: rgba(242,245,250,.3);
+    letter-spacing: .5px;
+    text-transform: uppercase;
+  }
+  .ms-timer {
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    color: #F2F5FA;
+    letter-spacing: 1px;
+    cursor: context-menu;
+    user-select: none;
+  }
+
+  /* ── Right column ── */
+  .ms-right {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .ms-mute-btn {
+    width: 20px; height: 20px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    opacity: .55;
+    transition: opacity .15s;
+  }
+  .ms-mute-btn:hover { opacity: 1; }
+  .ms-mute-btn svg { width: 16px; height: 16px; }
+
+  /* Ring */
+  .ms-ring {
+    width: 32px; height: 32px;
+    transform: rotate(-90deg);
+    flex-shrink: 0;
+  }
+  .ms-ring-bg {
+    fill: none;
+    stroke: rgba(242,245,250,.08);
+    stroke-width: 2.5;
+  }
+  .ms-ring-fill {
+    fill: none;
+    stroke: #0079FF;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 87.96;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1s linear;
+  }
+
+  /* Edit input */
+  .ms-edit {
+    position: absolute;
+    left: 70px; bottom: 12px;
+    width: 58px;
+    background: #0a2a6e;
+    border: 1.5px solid #0079FF;
+    border-radius: 7px;
+    color: #F2F5FA;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 3px 7px;
+    outline: none;
+    display: none;
+    z-index: 20;
+  }
+  .ms-edit::-webkit-inner-spin-button,
+  .ms-edit::-webkit-outer-spin-button { -webkit-appearance: none; }
+</style>
+<style>
+  .stop-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform .12s, opacity .15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .stop-btn:hover  { opacity: .85; background: #FF0000;}
+  .stop-btn:active { transform: scale(.9); background: #FF0000;}
+
+  /* Ripple on click */
+  .stop-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,.18);
+    opacity: 0;
+    transition: opacity .2s;
+    border-radius: inherit;
+  }
+  .stop-btn:active::after { opacity: 1; }
+
+  .stop-btn-icon {
+    width: 72%;
+    height: 72%;
+    object-fit: contain;
+    pointer-events: none;
+    filter: brightness(0) invert(1); /* force white */
+  }
+</style>
+
+<style>
+  .gesture-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background .2s, border-color .2s, transform .12s;
+    position: relative;
+    overflow: hidden;
+  }
+  .gesture-btn:active { transform: scale(.9); }
+
+  .gesture-btn.active {
+    background: rgba(0,121,255,.12);
+    border-color: rgba(0,121,255,.3);
+  }
+
+  .gesture-btn-icon {
+    width: 72%;
+    height: 72%;
+    object-fit: contain;
+    pointer-events: none;
+    transition: opacity .2s;
+    filter: brightness(0) invert(1);
+  }
+  .gesture-btn.active .gesture-btn-icon {
+    opacity: .3;
+  }
+</style>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE LOAD ANIMATIONS
+═══════════════════════════════════════════════════════ -->
+<style>
+  /* Base: semua frame mulai invisible */
+  .anim-frame {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .anim-frame.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Header fade-in dari atas */
+  .home-header {
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  .home-header.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+
+<!-- ═══════════════════════════════════════════════════════
+     PATH EDITOR OVERLAY
+═══════════════════════════════════════════════════════ -->
+<style>
+  /* Backdrop */
+  .path-overlay-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: rgba(0,0,0,0);
+    pointer-events: none;
+    transition: background 0.2s ease;
+  }
+  .path-overlay-backdrop.open {
+    pointer-events: all;
+  }
+
+  /* Popup box */
+  .path-overlay-popup {
+    position: fixed;
+    z-index: 9999;
+    background: #011D51;
+    border: 1px solid rgba(0,121,255,0.45);
+    border-radius: 12px;
+    padding: 14px 16px 12px 16px;
+    min-width: 280px;
+    max-width: 380px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.55);
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .path-overlay-popup.open {
+    display: flex;
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+
+  .pop-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(242,245,250,0.4);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
+
+  .pop-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: #F2F5FA;
+    margin-bottom: 2px;
+  }
+
+  .pop-input {
+    width: 100%;
+    background: rgba(0,121,255,0.08);
+    border: 1px solid rgba(0,121,255,0.3);
+    border-radius: 7px;
+    color: #F2F5FA;
+    font-family: 'Inter', sans-serif;
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 7px 10px;
+    outline: none;
+    transition: border-color 0.15s;
+    box-sizing: border-box;
+  }
+  .pop-input:focus { border-color: #0079FF; }
+  .pop-input::placeholder { color: rgba(242,245,250,0.25); }
+
+  .pop-actions {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+    margin-top: 2px;
+  }
+
+  .pop-btn {
+    font-family: 'Inter', sans-serif;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: none;
+    border-radius: 7px;
+    padding: 6px 16px;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.12s;
+  }
+  .pop-btn:active { transform: scale(0.96); }
+  .pop-btn.cancel {
+    background: rgba(242,245,250,0.08);
+    color: rgba(242,245,250,0.6);
+  }
+  .pop-btn.cancel:hover { opacity: 0.8; }
+  .pop-btn.save {
+    background: #0079FF;
+    color: #fff;
+  }
+  .pop-btn.save:hover { opacity: 0.85; }
+</style>
+</head>
+<body>
+  <!-- Path editor overlay -->
+  <div class="path-overlay-backdrop" id="path-backdrop" onclick="closePathOverlay()"></div>
+  <div class="path-overlay-popup" id="path-popup">
+    <span class="pop-label" id="pop-label">Edit Path</span>
+    <span class="pop-title" id="pop-title">—</span>
+    <input class="pop-input" id="pop-input" type="text" spellcheck="false" />
+    <div class="pop-actions">
+      <button class="pop-btn cancel" onclick="closePathOverlay()">Cancel</button>
+      <button class="pop-btn save" onclick="savePathOverlay()">Save</button>
+    </div>
+  </div>
+
+  <div class="home-wrapper">
+
+    <!-- ══ HEADER ══════════════════════════════════════════ -->
+    <header class="home-header">
+      <p class="welcome-text">Welcome back, <span class="welcome-name">HANS</span></p>
+      <div class="clock" id="home-clock">00 : 00</div>
+    </header>
+
+    <!-- ══ MAIN GRID ════════════════════════════════════════ -->
+    <div class="home-grid">
+
+      <!-- ── COL A ─────────────────────────────────────── -->
+      <div class="col-a">
+
+        <!-- A1 · Game card — Valorant -->
+        <div class="game-card anim-frame" id="frame-gamecard">
+
+          <!-- Playtime badge (dummy counter) -->
+          <span class="gc-badge" id="gc-playtime">0h 0m</span>
+
+          <!-- Character art — overflows upward -->
+          <img class="gc-char" src="../assets/images/character.png" alt="Valorant character" />
+
+          <!-- Text block -->
+          <div class="gc-body">
+            <h2 class="gc-title">Valorant</h2>
+            <p class="gc-desc">
+              Valorant is a free-to-play, 5v5 tactical first-person shooter (FPS) developed by
+              Riot Games, released in June 2020. It combines precise, high-stakes gunplay with
+              unique character abilities, drawing inspiration from tactical shooters like Counter-Strike.
+            </p>
+            <div class="gc-footer">
+              <img class="gc-logo" src="../assets/images/valologo.png" alt="Valorant logo"
+                   oncontextmenu="openPathOverlay(event,'valorant','Valorant App Path')" />
+              <button class="gc-start-btn" onclick="launchValorant()">START</button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- A2 · Bottom row: Deadlines | CRM | Char -->
+        <div class="bottom-row">
+
+          <!-- Deadlines -->
+          <div class="deadlines anim-frame" id="frame-deadlines" style="background:#011D51;border-radius:14px;height:252px">
+            <div class="dl-header">
+              <span class="dl-title">Deadlines</span>
+              <button class="dl-refresh" id="dl-refresh-btn" title="Refresh" onclick="loadDeadlines()">↻</button>
+            </div>
+            <ul class="dl-list" id="dl-list">
+              <li class="dl-loading">Loading…</li>
+            </ul>
+          </div>
+
+          <!-- CRM wrapper -->
+          <div class="crm-wrapper anim-frame" id="frame-crm">
+            <div class="crm-col1">
+              <div class="crm-cell" id="crm-0"></div>
+              <div class="crm-cell" id="crm-1"></div>
+              <div class="crm-cell" id="crm-2"></div>
+            </div>
+            <div class="crm-col2">
+              <div class="crm-cell" id="crm-3"></div>
+              <div class="crm-cell" id="crm-4"></div>
+              <div class="crm-cell" id="crm-5"></div>
+            </div>
+          </div>
+
+          <!-- Char portrait -->
+          <div class="char-block anim-frame" id="char-block" style="border-radius:14px;height:252px"
+               onclick="toggleCharMusic()"
+               oncontextmenu="charContextMenu(event)">
+            <img class="char-img" src="../assets/images/allmight.png" alt="All Might" draggable="false"
+                 oncontextmenu="openPathOverlay(event,'char_music','Char Music Path')" />
+            <div class="char-overlay" id="char-overlay"></div>
+            <!-- Context menu -->
+            <div class="char-ctx-menu" id="char-ctx-menu">
+              <div class="char-ctx-item" onclick="replayCharMusic(event)">↺ &nbsp;Replay</div>
+              <div class="char-ctx-item" onclick="stopCharMusic(event)">■ &nbsp;Stop</div>
+              <div class="char-ctx-item" onclick="openPathOverlayFromMenu(event,'char_music','Char Music Path')">✎ &nbsp;Edit Path</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── COL B ─────────────────────────────────────── -->
+      <div class="col-b">
+
+        <div class="quick-link ql-item anim-frame" id="frame-ql-figma"
+             onclick="launchQL('figma')" title="Open Figma"
+             oncontextmenu="openPathOverlay(event,'figma','Figma Path')">
+          <img class="ql-icon" src="../assets/vectors/figma.svg" alt="Figma" />
+          <div class="ql-text">
+            <span class="ql-title">Start Project</span>
+            <span class="ql-sub">Go to Figma</span>
+          </div>
+          <span class="ql-arrow">›</span>
+        </div>
+
+        <div class="quick-link ql-item anim-frame" id="frame-ql-binus"
+             onclick="launchQL('binusmaya')" title="Open Binusmaya"
+             oncontextmenu="openPathOverlay(event,'binusmaya','Binusmaya Path')">
+          <img class="ql-icon" src="../assets/images/binus.png" alt="Binusmaya" />
+          <div class="ql-text">
+            <span class="ql-title">Binusian</span>
+            <span class="ql-sub">Go to Binusmaya</span>
+          </div>
+          <span class="ql-arrow">›</span>
+        </div>
+
+        <div class="quick-link ql-item anim-frame" id="frame-ql-tv"
+             onclick="launchQL('tradingview')" title="Open TradingView"
+             oncontextmenu="openPathOverlay(event,'tradingview','TradingView Path')">
+          <img class="ql-icon" src="../assets/images/tradingview.png" alt="TradingView" />
+          <div class="ql-text">
+            <span class="ql-title">Check Value</span>
+            <span class="ql-sub">Go to Tradingview</span>
+          </div>
+          <span class="ql-arrow">›</span>
+        </div>
+
+        <div class="pc-status-wrap anim-frame" id="frame-pcstatus">
+          <p class="pc-status-label">PC Status</p>
+          <div class="pc-status-circle" id="pc-status-circle">
+            <div class="pcs-aura-layer pcs-layer-3"></div>
+            <div class="pcs-aura-layer pcs-layer-2"></div>
+            <div class="pcs-aura-layer pcs-layer-1"></div>
+            <div class="pcs-ring-spin"></div>
+            <div class="pcs-ring-spin pcs-ring-spin-2"></div>
+            <div class="pcs-inner">
+              <span class="pcs-label">Uptime</span>
+              <span class="pcs-value" id="pcs-value">--h --m</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="invest-tickers anim-frame" id="frame-tickers">
+          <div class="ticker-row" id="ticker-aapl">
+            <img class="tk-icon" src="../assets/vectors/apple.svg" alt="AAPL" />
+            <span class="tk-price" id="tk-aapl-price">$—</span>
+            <span class="tk-change" id="tk-aapl-change"></span>
+            <span class="tk-symbol">$AAPL</span>
+          </div>
+          <div class="ticker-row" id="ticker-btc">
+            <img class="tk-icon" src="../assets/vectors/bitcoin.svg" alt="BTC" />
+            <span class="tk-price" id="tk-btc-price">$—</span>
+            <span class="tk-change" id="tk-btc-change"></span>
+            <span class="tk-symbol">$BTC</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ══ BOTTOM BAR ════════════════════════════════════════ -->
+    <div class="home-bottom-bar">
+
+      <div class="music-section anim-frame" id="frame-music">
+
+        <canvas id="ms-aura-canvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;border-radius:20px;"></canvas>
+
+        <!-- Play button — left anchor -->
+        <button class="ms-play" id="ms-play-btn" style="position:relative;z-index:2;">
+          <img class="ms-ic-play"  src="../assets/vectors/sleep.svg" alt="sleep" />
+          <img class="ms-ic-pause" src="../assets/vectors/wake.svg"  alt="wake"  style="display:none"/>
+        </button>
+
+        <!-- Center block -->
+        <div class="ms-center" style="position:relative;z-index:2;">
+          <div class="ms-top-row">
+            <span class="ms-title" id="ms-title"
+                  oncontextmenu="openPathOverlay(event,'lofi_music','Lo-Fi Music Path')">SLEEP Lo-Fi</span>
+            <span class="ms-status" id="ms-status">Paused</span>
+          </div>
+
+          <!-- Song progress -->
+          <div class="ms-prog-track">
+            <div class="ms-prog-fill" id="ms-prog-fill"></div>
+          </div>
+
+          <!-- Timer row -->
+          <div class="ms-bot-row">
+            <span class="ms-timer-label">Sleep in</span>
+            <span class="ms-timer" id="ms-timer" title="Right-click to edit">60:00</span>
+          </div>
+        </div>
+
+        <!-- Right: mute + timer arc -->
+        <div class="ms-right" style="position:relative;z-index:2;">
+          <div class="ms-mute-btn" id="ms-mute-btn" title="Mute / Unmute">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#F2F5FA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="ms-ic-sound">
+              <polygon points="11,5 6,9 2,9 2,15 6,15 11,19"/>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+              <path d="M19 5a9 9 0 0 1 0 14"/>
+            </svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="#FF4466" stroke-width="2" stroke-linecap="round" style="display:none" id="ms-ic-mute">
+              <polygon points="11,5 6,9 2,9 2,15 6,15 11,19"/>
+              <line x1="23" y1="9" x2="17" y2="15"/>
+              <line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+          </div>
+
+          <!-- Countdown ring -->
+          <svg class="ms-ring" viewBox="0 0 34 34" id="ms-ring">
+            <circle class="ms-ring-bg"   cx="17" cy="17" r="14"/>
+            <circle class="ms-ring-fill" cx="17" cy="17" r="14" id="ms-ring-fill"/>
+          </svg>
+        </div>
+
+        <input class="ms-edit" id="ms-edit" type="number" min="1" max="999" placeholder="min"/>
+      </div>
+
+      <div class="extra-btn gesture-btn anim-frame" id="extra-btn-gesture" style="--anim-delay:0.32s"
+           onclick="toggleGesture()" title="Toggle Gesture Control">
+        <img src="../assets/vectors/gesture.svg" alt="Gesture" class="gesture-btn-icon" id="gesture-icon" />
+      </div>
+
+      <div class="extra-btn stop-btn anim-frame" id="extra-btn-stop" style="--anim-delay:0.36s"
+           onclick="runStopScript()" title="Stop NikiPanel">
+        <img src="../assets/vectors/stop.svg" alt="Stop" class="stop-btn-icon" />
+      </div>
+
+      <div class="extra-btn anim-frame" id="extra-btn-2" style="--anim-delay:0.4s"></div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       PAGE LOAD ANIMATION SCRIPT
+  ═══════════════════════════════════════════════════ -->
+  <script>
+    (function () {
+      // Sequence: header → gamecard → [deadlines, crm, char] → [ql-items] → pcstatus → tickers → music + btns
+      const seq = [
+        { sel: '.home-header',      delay: 40  },
+        { sel: '#frame-gamecard',   delay: 100 },
+        { sel: '#frame-deadlines',  delay: 175 },
+        { sel: '#frame-crm',        delay: 210 },
+        { sel: '#char-block',       delay: 245 },
+        { sel: '#frame-ql-figma',   delay: 160 },
+        { sel: '#frame-ql-binus',   delay: 200 },
+        { sel: '#frame-ql-tv',      delay: 240 },
+        { sel: '#frame-pcstatus',   delay: 290 },
+        { sel: '#frame-tickers',    delay: 330 },
+        { sel: '#frame-music',      delay: 370 },
+        { sel: '#extra-btn-gesture',delay: 395 },
+        { sel: '#extra-btn-stop',   delay: 415 },
+        { sel: '#extra-btn-2',      delay: 435 },
+      ];
+
+      seq.forEach(({ sel, delay }) => {
+        const el = document.querySelector(sel);
+        if (!el) return;
+        setTimeout(() => el.classList.add('visible'), delay);
+      });
+    })();
+  </script>
+
+  <!-- ═══════════════════════════════════════════════════
+       PATH EDITOR OVERLAY SYSTEM
+  ═══════════════════════════════════════════════════ -->
+  <script>
+    /* Storage key prefix */
+    const PATH_KEY_PREFIX = 'niki_path_';
+
+    /* Default paths */
+    const DEFAULT_PATHS = {
+      valorant:    'C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Riot Games\\VALORANT.lnk',
+      figma:       'D:\\Penyimpanan Utama\\Desktop\\Drafts – Figma (Hans (Work)).lnk',
+      binusmaya:   'D:\\Penyimpanan Utama\\Desktop\\Binusmaya - LMS Dashboard (Hans).lnk',
+      tradingview: 'D:\\Penyimpanan Utama\\Desktop\\TradingView — Track All Markets (Hans).lnk',
+      lofi_music:  '../assets/musics/lofi.mp3',
+      char_music:  '../assets/musics/mha.mp3',
+    };
+
+    function getPath(key) {
+      return localStorage.getItem(PATH_KEY_PREFIX + key) || DEFAULT_PATHS[key] || '';
+    }
+    function setPath(key, val) {
+      localStorage.setItem(PATH_KEY_PREFIX + key, val);
+    }
+
+    /* Active popup state */
+    let _popKey = null;
+
+    function openPathOverlay(e, key, title) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      _popKey = key;
+
+      const backdrop = document.getElementById('path-backdrop');
+      const popup    = document.getElementById('path-popup');
+      const label    = document.getElementById('pop-label');
+      const titleEl  = document.getElementById('pop-title');
+      const input    = document.getElementById('pop-input');
+
+      label.textContent    = 'Edit Path';
+      titleEl.textContent  = title;
+      input.value          = getPath(key);
+      input.placeholder    = DEFAULT_PATHS[key] || 'Enter path or URL…';
+
+      /* Position near cursor, but keep in viewport */
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const popW = 340, popH = 130;
+      let px = e.clientX, py = e.clientY;
+      if (px + popW > vw - 10) px = vw - popW - 10;
+      if (py + popH > vh - 10) py = vh - popH - 10;
+
+      popup.style.left = px + 'px';
+      popup.style.top  = py + 'px';
+
+      backdrop.classList.add('open');
+      popup.style.display = 'flex';
+
+      /* Trigger transition on next frame */
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => popup.classList.add('open'));
+      });
+
+      setTimeout(() => { input.focus(); input.select(); }, 80);
+    }
+
+    function openPathOverlayFromMenu(e, key, title) {
+      /* Called from char context menu item */
+      e.stopPropagation();
+      document.getElementById('char-ctx-menu').classList.remove('open');
+      /* Fake event position — center of char block */
+      const block = document.getElementById('char-block');
+      const rect  = block.getBoundingClientRect();
+      const fakeE = { clientX: rect.left + 10, clientY: rect.top + 10, preventDefault: ()=>{}, stopPropagation: ()=>{} };
+      openPathOverlay(fakeE, key, title);
+    }
+
+    function closePathOverlay() {
+      const backdrop = document.getElementById('path-backdrop');
+      const popup    = document.getElementById('path-popup');
+      backdrop.classList.remove('open');
+      popup.classList.remove('open');
+      setTimeout(() => { popup.style.display = 'none'; }, 200);
+      _popKey = null;
+    }
+
+    function savePathOverlay() {
+      const val = document.getElementById('pop-input').value.trim();
+      if (_popKey && val) {
+        setPath(_popKey, val);
+        applyPathChange(_popKey, val);
+        showToast('Path saved ✓', 1600);
+      }
+      closePathOverlay();
+    }
+
+    /* Apply change immediately without reload */
+    function applyPathChange(key, val) {
+      if (key === 'lofi_music') {
+        /* reload audio src for lofi player */
+        if (window._lofiAudio) {
+          const wasPlaying = !window._lofiAudio.paused;
+          window._lofiAudio.src = val;
+          window._lofiAudio.load();
+          if (wasPlaying) window._lofiAudio.play().catch(()=>{});
+        }
+      }
+      if (key === 'char_music') {
+        if (window._charAudio) {
+          const wasPlaying = !window._charAudio.paused;
+          window._charAudio.src = val;
+          window._charAudio.load();
+          if (wasPlaying) window._charAudio.play().catch(()=>{});
+        }
+      }
+      /* For app paths (valorant, ql-items) — paths are read at launch time via getPath() */
+    }
+
+    /* Close on Escape */
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closePathOverlay();
+      if (e.key === 'Enter' && _popKey) savePathOverlay();
+    });
+  </script>
+
+  <script>
+    /* ── Clock — WIB (UTC+7) ──────────────────────────────── */
+    function updateClock() {
+      const now = new Date();
+      const jakarta = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+      const h = String(jakarta.getHours()).padStart(2, '0');
+      const m = String(jakarta.getMinutes()).padStart(2, '0');
+      document.getElementById('home-clock').textContent = `${h} : ${m}`;
+      document.getElementById('home-clock').style.cursor = 'pointer';
+document.getElementById('home-clock').addEventListener('click', () => {
+  window.location.href = '../pages/clock.html';
+});
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    /* ── Playtime dummy counter ───────────────────────────── */
+    const STORAGE_KEY = 'valo_playtime_minutes';
+
+    function getStoredMinutes() {
+      return parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+    }
+    function saveMinutes(m) {
+      localStorage.setItem(STORAGE_KEY, String(m));
+    }
+    function renderPlaytime(totalMinutes) {
+      const h = Math.floor(totalMinutes / 60);
+      const m = totalMinutes % 60;
+      document.getElementById('gc-playtime').textContent = `${h}h ${m}m`;
+    }
+
+    let playtimeMinutes = getStoredMinutes();
+    renderPlaytime(playtimeMinutes);
+
+    setInterval(() => {
+      playtimeMinutes += 1;
+      saveMinutes(playtimeMinutes);
+      renderPlaytime(playtimeMinutes);
+    }, 60_000);
+
+    /* ── Launch Valorant ─────────────────────────────────── */
+    function showToast(msg, duration = 2200) {
+      let t = document.getElementById('niki-toast');
+      if (!t) {
+        t = document.createElement('div');
+        t.id = 'niki-toast';
+        Object.assign(t.style, {
+          position: 'fixed', bottom: '24px', left: '50%',
+          transform: 'translateX(-50%)',
+          background: '#011D51', color: '#F2F5FA',
+          padding: '8px 22px', borderRadius: '99px',
+          fontSize: '13px', fontFamily: 'Inter,sans-serif',
+          fontWeight: '600', boxShadow: '0 4px 20px rgba(0,0,0,.5)',
+          zIndex: 9999, transition: 'opacity .25s',
+        });
+        document.body.appendChild(t);
+      }
+      t.textContent = msg;
+      t.style.opacity = '1';
+      clearTimeout(t._hide);
+      t._hide = setTimeout(() => { t.style.opacity = '0'; }, duration);
+    }
+
+    async function launchValorant() {
+      const path = getPath('valorant');
+      showToast('Launching Valorant…');
+      try {
+        const result = await window.parent.nikipanel.launchApp(path);
+        if (!result || result === '') {
+          showToast('Valorant launched ✓', 1800);
+        } else {
+          showToast(`Error: ${result}`, 3000);
+          console.error('[launch]', result);
+        }
+      } catch (err) {
+        showToast('Failed — check console', 2800);
+        console.error('[launch] IPC error:', err);
+      }
+    }
+  </script>
+
+<script>
+  /* ── Deadlines ─────────────────────────────────────────── */
+  const DL_API = 'http://127.0.0.1:8765/api/tasks/';
+
+  function extractTime(title) {
+    const m = title.match(/(\d{1,2}:\d{2})\s*$/);
+    return m ? m[1] : null;
+  }
+  function stripTime(title) {
+    return title.replace(/\s*\d{1,2}:\d{2}\s*$/, '').trim();
+  }
+
+  function isOverdue(dateStr) {
+    if (!dateStr) return false;
+    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+    const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    return dateStr < today;
+  }
+
+  function buildTaskItem(task) {
+    const time   = extractTime(task.title);
+    const name   = stripTime(task.title);
+    const over   = isOverdue(task.date);
+
+    const el = task.link
+      ? document.createElement('a')
+      : document.createElement('li');
+
+    el.className = 'dl-item' + (over ? ' overdue' : '');
+    if (task.link) {
+      el.href   = task.link;
+      el.target = '_blank';
+      el.rel    = 'noopener noreferrer';
+    }
+
+    el.innerHTML = `
+      <span class="dl-dot"></span>
+      <span class="dl-name">${name}</span>
+      ${time ? `<span class="dl-time">${time}</span>` : ''}
+    `;
+    return el;
+  }
+
+  async function loadDeadlines() {
+    const list = document.getElementById('dl-list');
+    const btn  = document.getElementById('dl-refresh-btn');
+
+    btn.classList.add('spinning');
+    setTimeout(() => btn.classList.remove('spinning'), 500);
+
+    list.innerHTML = '<li class="dl-loading">Loading…</li>';
+
+    try {
+      const res   = await fetch(DL_API, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const tasks = await res.json();
+
+      list.innerHTML = '';
+
+      const nowJKT   = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+      const todayStr = `${nowJKT.getFullYear()}-${String(nowJKT.getMonth()+1).padStart(2,'0')}-${String(nowJKT.getDate()).padStart(2,'0')}`;
+      const todayTasks = tasks.filter(t => t.date === todayStr);
+
+      if (!todayTasks.length) {
+        list.innerHTML = '<li class="dl-empty">No tasks today 🎉</li>';
+        return;
+      }
+
+      todayTasks.sort((a, b) => {
+        const ta = extractTime(a.title) || '99:99';
+        const tb = extractTime(b.title) || '99:99';
+        return ta.localeCompare(tb);
+      });
+
+      todayTasks.forEach(t => list.appendChild(buildTaskItem(t)));
+
+    } catch (err) {
+      list.innerHTML = `<li class="dl-empty">Failed to load</li>`;
+      console.error('[deadlines]', err);
+    }
+  }
+
+  loadDeadlines();
+  setInterval(loadDeadlines, 5 * 60 * 1000);
+</script>
+
+<script>
+  /* ── CRM ─────────────────────────────────────────────────── */
+  const CRM_API = 'http://127.0.0.1:8765/api/clients/';
+
+  const CRM_STATUS_CFG = {
+    'Negotiation': { label: 'NEGO', color: '#448AFF', darkText: false },
+    'Accepted':    { label: 'ACCP', color: '#00D886', darkText: true  },
+    'Allowed':     { label: 'ALWD', color: '#F2F5FA', darkText: true  },
+    'Reviewed':    { label: 'REVW', color: '#5F5F5F', darkText: false },
+    'Sent':        { label: 'SENT', color: '#FFCD42', darkText: true  },
+    'Contacted':   { label: 'CONT', color: '#FF4DCD', darkText: false },
+    'Rejected':    { label: 'REJT', color: '#FF0000', darkText: false },
+  };
+
+  const CRM_PRIORITY = [
+    'Negotiation','Accepted','Allowed','Reviewed','Sent','Contacted','Rejected'
+  ];
+
+  function crmPriorityIndex(client) {
+    const i = CRM_PRIORITY.indexOf(client.status);
+    return [i === -1 ? 99 : i, client.sort_order ?? 999];
+  }
+
+  function fmtDeadline(str) {
+    if (!str) return null;
+    const d = new Date(str);
+    if (isNaN(d)) return str;
+    const dd  = String(d.getDate()).padStart(2,'0');
+    const mm  = String(d.getMonth()+1).padStart(2,'0');
+    const hh  = d.getHours();
+    const min = d.getMinutes();
+    const t   = (hh || min) ? ` ${String(hh).padStart(2,'0')}:${String(min).padStart(2,'0')}` : '';
+    return `${dd}/${mm}${t}`;
+  }
+
+  function paintCell(el, client) {
+    const cfg = CRM_STATUS_CFG[client.status]
+      || { label: (client.status || '?').slice(0,8).toUpperCase(), color: '#0079FF', darkText: false };
+
+    el.style.setProperty('--crm-accent', cfg.color);
+    el.title = client.name;
+
+    const deadline = fmtDeadline(client.deadline);
+    const badgeCls = 'crm-badge' + (cfg.darkText ? ' dark-text' : '');
+
+    el.innerHTML = `
+      <div class="crm-date">${deadline ?? ''}</div>
+      <div class="crm-name">${client.name}</div>
+      <span class="${badgeCls}">${cfg.label}</span>
+    `;
+  }
+
+  function emptyCell(el) {
+    el.style.removeProperty('--crm-accent');
+    el.innerHTML = '<div class="crm-empty">+</div>';
+  }
+
+  async function loadCRM() {
+    try {
+      const res  = await fetch(CRM_API, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      data.sort((a, b) => {
+        const [ap, ao] = crmPriorityIndex(a);
+        const [bp, bo] = crmPriorityIndex(b);
+        return ap !== bp ? ap - bp : ao - bo;
+      });
+
+      const top6 = data.slice(0, 6);
+
+      for (let i = 0; i < 6; i++) {
+        const cell = document.getElementById(`crm-${i}`);
+        if (!cell) continue;
+        top6[i] ? paintCell(cell, top6[i]) : emptyCell(cell);
+      }
+
+    } catch (err) {
+      console.error('[crm]', err);
+      for (let i = 0; i < 6; i++) {
+        const cell = document.getElementById(`crm-${i}`);
+        if (cell) emptyCell(cell);
+      }
+    }
+  }
+
+  loadCRM();
+  setInterval(loadCRM, 3 * 60 * 1000);
+</script>
+
+<script>
+  /* ── Char music player ────────────────────────────────── */
+  window._charAudio = new Audio(getPath('char_music'));
+  window._charAudio.loop = false;
+
+  const _charAudio = window._charAudio;
+  let _charPlaying = false;
+
+  function setCharPlaying(state) {
+    _charPlaying = state;
+    const block = document.getElementById('char-block');
+    if (state) {
+      block.classList.add('playing');
+    } else {
+      block.classList.remove('playing');
+    }
+  }
+
+  function toggleCharMusic() {
+    document.getElementById('char-ctx-menu').classList.remove('open');
+
+    if (_charPlaying) {
+      _charAudio.pause();
+      setCharPlaying(false);
+    } else {
+      _charAudio.play().catch(e => console.error('[char music]', e));
+      setCharPlaying(true);
+    }
+  }
+
+  function replayCharMusic(e) {
+    e.stopPropagation();
+    document.getElementById('char-ctx-menu').classList.remove('open');
+    _charAudio.currentTime = 0;
+    _charAudio.play().catch(e => console.error('[char music replay]', e));
+    setCharPlaying(true);
+  }
+
+  function stopCharMusic(e) {
+    e.stopPropagation();
+    document.getElementById('char-ctx-menu').classList.remove('open');
+    _charAudio.pause();
+    _charAudio.currentTime = 0;
+    setCharPlaying(false);
+  }
+
+  function charContextMenu(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const menu = document.getElementById('char-ctx-menu');
+    menu.classList.toggle('open');
+  }
+
+  _charAudio.addEventListener('ended', () => setCharPlaying(false));
+
+  document.addEventListener('click', (e) => {
+    const menu = document.getElementById('char-ctx-menu');
+    if (menu && !menu.contains(e.target)) {
+      menu.classList.remove('open');
+    }
+  });
+</script>
+
+<script>
+  /* ── Quick Links launcher ─────────────────────────────── */
+  /* Auto-detect: jika path diawali http/https → buka di browser via nikipanel,
+     selain itu → launchApp (file/shortcut)                                    */
+
+  function isWebUrl(path) {
+    return /^https?:\/\//i.test(path.trim());
+  }
+
+  async function launchQL(key) {
+    const path = getPath(key);
+    if (!path) return;
+    showToast(`Opening ${key}…`);
+    try {
+      if (isWebUrl(path)) {
+        /* Buka URL di browser default via nikipanel — BUKAN di electron */
+        await window.parent.nikipanel.openExternal(path);
+      } else {
+        /* Buka file/shortcut via launchApp */
+        const result = await window.parent.nikipanel.launchApp(path);
+        if (!result || result === '') {
+          showToast(`Launched ✓`, 1600);
+        } else {
+          showToast(`Error: ${result}`, 3000);
+          console.error('[ql launch]', result);
+        }
+      }
+    } catch (err) {
+      showToast('Launch failed — check console', 2800);
+      console.error('[ql launch] IPC error:', err);
+    }
+  }
+</script>
+
+<script>
+  (function () {
+    const valEl = document.getElementById('pcs-value');
+
+    function fmtUptime(s) {
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      return `${h}h ${String(m).padStart(2,'0')}m`;
+    }
+
+    let _sec = 0;
+
+    async function fetchUptime() {
+      try {
+        if (window.parent?.nikipanel?.getUptime) {
+          _sec = await window.parent.nikipanel.getUptime();
+        } else {
+          const stored = parseInt(sessionStorage.getItem('niki_uptime') || '0', 10);
+          _sec = stored || 0;
+        }
+        valEl.textContent = fmtUptime(_sec);
+      } catch (e) { console.warn('[uptime]', e); }
+    }
+
+    setInterval(async () => {
+      if (window.parent?.nikipanel?.getUptime) {
+        await fetchUptime();
+      } else {
+        _sec += 60;
+        sessionStorage.setItem('niki_uptime', _sec);
+        valEl.textContent = fmtUptime(_sec);
+      }
+    }, 60_000);
+
+    fetchUptime();
+  })();
+</script>
+
+<script>
+  /* ── Ticker fetchers ─────────────────────────────────── */
+
+  function fmtPrice(num) {
+    if (num >= 1000) return '$' + num.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function setTicker(priceEl, changeEl, price, changePct) {
+    priceEl.textContent = fmtPrice(price);
+
+    const sign = changePct >= 0 ? '+' : '';
+    changeEl.textContent = `${sign}${changePct.toFixed(2)}%`;
+    changeEl.className = 'tk-change ' + (changePct > 0 ? 'up' : changePct < 0 ? 'down' : 'flat');
+  }
+
+  async function fetchAAPL() {
+    try {
+      const url = 'https://query1.finance.yahoo.com/v8/finance/chart/AAPL?interval=1d&range=2d';
+      const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      const data = await res.json();
+      const meta = data.chart.result[0].meta;
+      const price = meta.regularMarketPrice;
+      const prev  = meta.chartPreviousClose || meta.previousClose;
+      const pct   = ((price - prev) / prev) * 100;
+      setTicker(
+        document.getElementById('tk-aapl-price'),
+        document.getElementById('tk-aapl-change'),
+        price, pct
+      );
+    } catch (e) {
+      document.getElementById('tk-aapl-price').textContent = '$—';
+      console.error('[ticker AAPL]', e);
+    }
+  }
+
+  async function fetchBTC() {
+    try {
+      const url = 'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true';
+      const res = await fetch(url);
+      const data = await res.json();
+      const price = data.bitcoin.usd;
+      const pct   = data.bitcoin.usd_24h_change;
+      setTicker(
+        document.getElementById('tk-btc-price'),
+        document.getElementById('tk-btc-change'),
+        price, pct
+      );
+    } catch (e) {
+      document.getElementById('tk-btc-price').textContent = '$—';
+      console.error('[ticker BTC]', e);
+    }
+  }
+
+  async function refreshTickers() {
+    await Promise.all([fetchAAPL(), fetchBTC()]);
+  }
+
+  refreshTickers();
+  setInterval(refreshTickers, 2 * 60 * 1000);
+</script>
+
+<script>
+  // ── Abstract aura canvas for music-section ──────────────
+  (function () {
+    const canvas = document.getElementById('ms-aura-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      const p = canvas.parentElement;
+      canvas.width  = p.clientWidth;
+      canvas.height = p.clientHeight;
+    }
+
+    const blobs = Array.from({ length: 5 }, () => ({
+      x:  Math.random(),
+      y:  Math.random(),
+      r:  0.35 + Math.random() * 0.3,
+      vx: (Math.random() - 0.5) * 0.00014,
+      vy: (Math.random() - 0.5) * 0.00014,
+      hue:   210 + Math.random() * 60,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.003 + Math.random() * 0.004,
+    }));
+
+    const waves = Array.from({ length: 5 }, () => ({
+      y:     Math.random(),
+      vy:    (Math.random() - 0.5) * 0.00025,
+      alpha: 0.03 + Math.random() * 0.05,
+      lw:    0.4 + Math.random() * 0.6,
+      off:   Math.random() * Math.PI * 2,
+      freq:  0.002 + Math.random() * 0.003,
+    }));
+
+    let t = 0;
+
+    function draw() {
+      t++;
+      const W = canvas.width, H = canvas.height;
+      if (!W || !H) { requestAnimationFrame(draw); return; }
+
+      ctx.clearRect(0, 0, W, H);
+
+      blobs.forEach(b => {
+        b.x += b.vx; b.y += b.vy;
+        if (b.x < -0.2) b.x = 1.2;
+        if (b.x >  1.2) b.x = -0.2;
+        if (b.y < -0.2) b.y = 1.2;
+        if (b.y >  1.2) b.y = -0.2;
+
+        const pulse = Math.sin(t * b.speed + b.phase) * 0.08 + 1;
+        const r = b.r * H * pulse;
+        const grd = ctx.createRadialGradient(b.x*W, b.y*H, 0, b.x*W, b.y*H, r);
+        grd.addColorStop(0,   `hsla(${b.hue}, 100%, 65%, 0.12)`);
+        grd.addColorStop(0.5, `hsla(${b.hue+20}, 90%, 55%, 0.05)`);
+        grd.addColorStop(1,   `hsla(${b.hue}, 80%, 40%, 0)`);
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(b.x*W, b.y*H, r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      waves.forEach(wv => {
+        wv.y += wv.vy;
+        if (wv.y < 0) wv.y = 1;
+        if (wv.y > 1) wv.y = 0;
+
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 3) {
+          const dy = Math.sin(x * 0.025 + t * wv.freq + wv.off) * H * 0.07;
+          x === 0
+            ? ctx.moveTo(x, wv.y * H + dy)
+            : ctx.lineTo(x, wv.y * H + dy);
+        }
+        ctx.strokeStyle = `rgba(0, 121, 255, ${wv.alpha})`;
+        ctx.lineWidth = wv.lw;
+        ctx.stroke();
+      });
+
+      requestAnimationFrame(draw);
+    }
+
+    resize();
+    new ResizeObserver(resize).observe(canvas.parentElement);
+    draw();
+  })();
+</script>
+
+<script>
+  (function () {
+    const DEFAULT_MIN  = 60;
+    const BACKEND_PORT = 8765;
+    const CIRC         = 87.96;
+
+    /* Use saved path, expose globally so path editor can reload */
+    window._lofiAudio = new Audio(getPath('lofi_music'));
+    const audio = window._lofiAudio;
+    audio.loop  = true;
+
+    const playBtn  = document.getElementById('ms-play-btn');
+    const icPlay   = playBtn.querySelector('.ms-ic-play');
+    const icPause  = playBtn.querySelector('.ms-ic-pause');
+    const timerEl  = document.getElementById('ms-timer');
+    const ringEl   = document.getElementById('ms-ring-fill');
+    const editEl   = document.getElementById('ms-edit');
+    const muteBtn  = document.getElementById('ms-mute-btn');
+    const icSound  = document.getElementById('ms-ic-sound');
+    const icMute   = document.getElementById('ms-ic-mute');
+    const statusEl = document.getElementById('ms-status');
+    const progEl   = document.getElementById('ms-prog-fill');
+
+    let totalSec  = DEFAULT_MIN * 60;
+    let remainSec = totalSec;
+    let running   = false;
+    let ticker    = null;
+    let muted     = false;
+
+    function fmt(s) {
+      return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+    }
+    function syncRing() {
+      const pct = totalSec > 0 ? remainSec / totalSec : 1;
+      ringEl.style.strokeDashoffset = CIRC * (1 - pct);
+    }
+    function syncProg() {
+      if (!audio.duration) return;
+      progEl.style.width = (audio.currentTime / audio.duration * 100) + '%';
+    }
+    function setPlaying(on) {
+      icPlay.style.display  = on ? 'none' : '';
+      icPause.style.display = on ? ''     : 'none';
+      statusEl.textContent  = on ? 'Playing' : 'Paused';
+    }
+
+    async function shutdown() {
+      clearInterval(ticker);
+      audio.pause();
+      try { await fetch(`http://127.0.0.1:${BACKEND_PORT}/api/shutdown`, { method:'POST' }); } catch(_){}
+      try { window.parent.nikipanel.shutdownNow(); } catch(e){ console.error(e); }
+    }
+
+    function startTicker() {
+      clearInterval(ticker);
+      ticker = setInterval(() => {
+        if (!running) return;
+        remainSec--;
+        timerEl.textContent = fmt(remainSec);
+        syncRing();
+        if (remainSec <= 0) { clearInterval(ticker); shutdown(); }
+      }, 1000);
+    }
+
+    playBtn.addEventListener('click', () => {
+      running = !running;
+      if (running) { audio.play().catch(console.warn); startTicker(); }
+      else           audio.pause();
+      setPlaying(running);
+    });
+
+    muteBtn.addEventListener('click', () => {
+      muted = !muted;
+      audio.muted = muted;
+      icSound.style.display = muted ? 'none' : '';
+      icMute.style.display  = muted ? ''     : 'none';
+      muteBtn.style.opacity = muted ? '1'    : '.55';
+    });
+
+    timerEl.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      editEl.value = Math.ceil(remainSec / 60);
+      editEl.style.display = 'block';
+      editEl.focus(); editEl.select();
+    });
+    function commitEdit() {
+      const v = parseInt(editEl.value, 10);
+      if (!isNaN(v) && v > 0) {
+        totalSec = v * 60; remainSec = totalSec;
+        timerEl.textContent = fmt(remainSec);
+        syncRing();
+      }
+      editEl.style.display = 'none';
+    }
+    editEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter')  commitEdit();
+      if (e.key === 'Escape') editEl.style.display = 'none';
+    });
+    editEl.addEventListener('blur', commitEdit);
+
+    setInterval(syncProg, 500);
+
+    timerEl.textContent = fmt(remainSec);
+    syncRing();
+    setPlaying(false);
+  })();
+</script>
+
+<script>
+  async function runStopScript() {
+    const cmd = 'powershell -ExecutionPolicy Bypass -File "C:\\Users\\LENOVO\\Project\\NikiPanel\\stop.ps1"';
+    try {
+      await window.parent.nikipanel.runScript(cmd);
+    } catch (e) {
+      console.error('[stop script]', e);
+    }
+  }
+</script>
+
+<script>
+  let _gestureActive = false;
+
+  async function toggleGesture() {
+    const btn = document.getElementById('extra-btn-gesture');
+    if (!_gestureActive) {
+      const cmd = 'python "C:\\Users\\LENOVO\\Project\\NikiPanel\\backend\\mediapipe\\gesture_server.py" --headless';
+      try {
+        await window.parent.nikipanel.runScript(cmd);
+        _gestureActive = true;
+        btn.classList.add('active');
+      } catch (e) {
+        console.error('[gesture start]', e);
+      }
+    } else {
+      const cmd = 'powershell -ExecutionPolicy Bypass -File "C:\\Users\\LENOVO\\Project\\NikiPanel\\scripts\\stop-gesture.ps1"';
+      try {
+        await window.parent.nikipanel.runScript(cmd);
+        _gestureActive = false;
+        btn.classList.remove('active');
+      } catch (e) {
+        console.error('[gesture stop]', e);
+      }
+    }
+  }
+</script>
+</body>
+</html>

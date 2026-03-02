@@ -1,0 +1,497 @@
+/* ═══════════════════════════════════════════════
+   NikiPanel — Global CSS
+   Canvas ref: 9467 × 6591 Figma → ~9.08% scale
+   ═══════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  /* ── Colors ─────────────────────────────────── */
+  --color-bg          : #002B7A;        /* panel background */
+  --color-sidebar     : #011D51;        /* sidebar + card bg */
+  --color-card        : #011D51;        /* app card bg */
+  --color-card-hover  : #0A2860;        /* card hover */
+  --color-accent      : #115AB9;        /* title, accent blue */
+  --color-neon        : #5BA8FF;        /* active icon, highlight */
+  --color-neon-glow   : rgba(91,168,255,0.35);
+  --color-white       : #FFFFFF;
+  --color-white-dim   : rgba(255,255,255,0.55);
+  --color-white-faint : rgba(255,255,255,0.08);
+  --color-danger      : #EF4444;
+  --color-danger-bg   : rgba(239,68,68,0.12);
+  --color-overlay     : rgba(0,10,30,0.7);
+
+  /* ── Typography ─────────────────────────────── */
+  --font-main         : 'Inter', sans-serif;
+  --font-size-title   : 15.5px;   /* Figma 170 / 10.96 */
+  --font-size-sm      : 11px;
+  --font-size-xs      : 9.5px;
+  --font-weight-semi  : 600;
+  --font-weight-med   : 500;
+  --font-weight-reg   : 400;
+
+  /* ── Spacing (Figma ÷ 10.96) ────────────────── */
+  --space-xs          : 4px;
+  --space-sm          : 8px;
+  --space-md          : 16px;
+  --space-lg          : 24px;
+  --space-xl          : 32px;
+
+  /* ── Radii ──────────────────────────────────── */
+  --radius-card       : 6px;      /* Figma 60 */
+  --radius-btn        : 8px;
+  --radius-modal      : 14px;
+  --radius-input      : 8px;
+  --radius-sm         : 4px;
+
+  /* ── Shadows ────────────────────────────────── */
+  --shadow-card       : 0 2px 12px rgba(0,0,0,0.4);
+  --shadow-modal      : 0 8px 40px rgba(0,0,0,0.6);
+  --shadow-neon       : 0 0 12px rgba(91,168,255,0.5);
+
+  /* ── Transitions ────────────────────────────── */
+  --transition-fast   : 0.12s ease;
+  --transition-med    : 0.22s ease;
+  --transition-spring : 0.28s cubic-bezier(0.34,1.4,0.64,1);
+
+  /* ── Apps grid ──────────────────────────────── */
+  --app-card-size     : 118px;    /* Figma 1300 */
+  --app-grid-gap      : 27px;     /* Figma 302 */
+  --app-grid-cols     : 5;
+}
+
+/* ── Reset ───────────────────────────────────── */
+*, *::before, *::after {
+  margin: 0; padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: var(--font-main);
+  color: var(--color-white);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Page base ───────────────────────────────── */
+.page {
+  width: 100%; height: 100%;
+  padding: 3% 3.5%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.1) transparent;
+}
+
+.page::-webkit-scrollbar       { width: 4px; }
+.page::-webkit-scrollbar-track { background: transparent; }
+.page::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 2px; }
+
+/* ── Page header ─────────────────────────────── */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-lg);
+}
+
+.page-title {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semi);
+  color: var(--color-accent);
+  letter-spacing: 0.02em;
+}
+
+/* ── State helpers ───────────────────────────── */
+.loading-state,
+.error-state,
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding: var(--space-xl);
+  color: var(--color-white-dim);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.loading-spinner {
+  width: 24px; height: 24px;
+  border: 2px solid rgba(255,255,255,0.1);
+  border-top-color: var(--color-neon);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Utility ─────────────────────────────────── */
+.hidden { display: none !important; }
+.flex   { display: flex; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.gap-sm { gap: var(--space-sm); }
+.gap-md { gap: var(--space-md); }
+
+/* ═══════════════════════════════════════════════
+   NikiPanel — Components CSS
+   ═══════════════════════════════════════════════ */
+
+/* ── .btn ────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: 7px 16px;
+  border-radius: var(--radius-btn);
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-main);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-med);
+  transition: background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+  white-space: nowrap;
+  user-select: none;
+  -webkit-app-region: no-drag;
+}
+
+.btn:active { transform: scale(0.96); }
+
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-white);
+}
+.btn-primary:hover {
+  background: #1a6ad4;
+  box-shadow: var(--shadow-neon);
+}
+
+.btn-ghost {
+  background: var(--color-white-faint);
+  color: var(--color-white-dim);
+}
+.btn-ghost:hover {
+  background: rgba(255,255,255,0.12);
+  color: var(--color-white);
+}
+
+.btn-danger {
+  background: transparent;
+  color: var(--color-danger);
+  border: 1px solid rgba(239,68,68,0.3);
+}
+.btn-danger:hover {
+  background: var(--color-danger-bg);
+}
+
+/* Icon-only round button */
+.btn-icon {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  padding: 0;
+  background: var(--color-accent);
+  color: var(--color-white);
+  font-size: 18px;
+  line-height: 1;
+}
+.btn-icon:hover {
+  background: #1a6ad4;
+  box-shadow: var(--shadow-neon);
+}
+
+/* ── .badge ──────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-med);
+  letter-spacing: 0.03em;
+}
+
+.badge-blue  { background: rgba(17,90,185,0.3);  color: var(--color-neon); }
+.badge-green { background: rgba(34,197,94,0.2);  color: #4ade80; }
+.badge-red   { background: rgba(239,68,68,0.2);  color: #f87171; }
+.badge-gray  { background: rgba(255,255,255,0.08); color: var(--color-white-dim); }
+
+/* ── .input-field ────────────────────────────── */
+.input-field {
+  width: 100%;
+  padding: 8px 12px;
+  background: rgba(0,0,0,0.25);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius-input);
+  color: var(--color-white);
+  font-family: var(--font-main);
+  font-size: var(--font-size-sm);
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  -webkit-app-region: no-drag;
+}
+
+.input-field::placeholder { color: rgba(255,255,255,0.25); }
+
+.input-field:focus {
+  border-color: rgba(91,168,255,0.5);
+  box-shadow: 0 0 0 2px rgba(91,168,255,0.12);
+}
+
+.input-label {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-med);
+  color: var(--color-white-dim);
+  margin-bottom: 5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-bottom: var(--space-md);
+}
+
+/* ── .card ───────────────────────────────────── */
+.card {
+  background: var(--color-card);
+  border-radius: var(--radius-card);
+  padding: var(--space-md);
+  box-shadow: var(--shadow-card);
+}
+
+/* ── .modal ──────────────────────────────────── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--color-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  animation: fadeIn var(--transition-fast) forwards;
+  -webkit-app-region: no-drag;
+}
+
+.modal {
+  background: #021638;
+  border-radius: var(--radius-modal);
+  padding: var(--space-lg) var(--space-xl);
+  min-width: 320px;
+  max-width: 480px;
+  width: 90%;
+  box-shadow: var(--shadow-modal);
+  border: 1px solid rgba(255,255,255,0.07);
+  transform: scale(0.94) translateY(8px);
+  animation: modalIn var(--transition-spring) forwards;
+}
+
+.modal-title {
+  font-size: 14px;
+  font-weight: var(--font-weight-semi);
+  color: var(--color-white);
+  margin-bottom: var(--space-lg);
+  letter-spacing: 0.01em;
+}
+
+.modal-actions {
+  display: flex;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+  margin-top: var(--space-lg);
+}
+
+@keyframes fadeIn  { to { opacity: 1; } }
+@keyframes modalIn { to { opacity: 1; transform: scale(1) translateY(0); } }
+
+/* ── Divider ─────────────────────────────────── */
+.divider {
+  height: 1px;
+  background: rgba(255,255,255,0.06);
+  margin: var(--space-md) 0;
+}
+
+/* ═══════════════════════════════════════════════
+   NikiPanel — Components CSS
+   ═══════════════════════════════════════════════ */
+
+/* ── .btn ────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: 7px 16px;
+  border-radius: var(--radius-btn);
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-main);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-med);
+  transition: background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.btn:active { transform: scale(0.96); }
+
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-white);
+}
+.btn-primary:hover {
+  background: #1a6ad4;
+  box-shadow: var(--shadow-neon);
+}
+
+.btn-ghost {
+  background: var(--color-white-faint);
+  color: var(--color-white-dim);
+}
+.btn-ghost:hover {
+  background: rgba(255,255,255,0.12);
+  color: var(--color-white);
+}
+
+.btn-danger {
+  background: transparent;
+  color: var(--color-danger);
+  border: 1px solid rgba(239,68,68,0.3);
+}
+.btn-danger:hover {
+  background: var(--color-danger-bg);
+}
+
+/* Icon-only round button */
+.btn-icon {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  padding: 0;
+  background: var(--color-accent);
+  color: var(--color-white);
+  font-size: 18px;
+  line-height: 1;
+}
+.btn-icon:hover {
+  background: #1a6ad4;
+  box-shadow: var(--shadow-neon);
+}
+
+/* ── .badge ──────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-med);
+  letter-spacing: 0.03em;
+}
+
+.badge-blue  { background: rgba(17,90,185,0.3);  color: var(--color-neon); }
+.badge-green { background: rgba(34,197,94,0.2);  color: #4ade80; }
+.badge-red   { background: rgba(239,68,68,0.2);  color: #f87171; }
+.badge-gray  { background: rgba(255,255,255,0.08); color: var(--color-white-dim); }
+
+/* ── .input-field ────────────────────────────── */
+.input-field {
+  width: 100%;
+  padding: 8px 12px;
+  background: rgba(0,0,0,0.25);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius-input);
+  color: var(--color-white);
+  font-family: var(--font-main);
+  font-size: var(--font-size-sm);
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.input-field::placeholder { color: rgba(255,255,255,0.25); }
+
+.input-field:focus {
+  border-color: rgba(91,168,255,0.5);
+  box-shadow: 0 0 0 2px rgba(91,168,255,0.12);
+}
+
+.input-label {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-med);
+  color: var(--color-white-dim);
+  margin-bottom: 5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-bottom: var(--space-md);
+}
+
+/* ── .card ───────────────────────────────────── */
+.card {
+  background: var(--color-card);
+  border-radius: var(--radius-card);
+  padding: var(--space-md);
+  box-shadow: var(--shadow-card);
+}
+
+/* ── .modal ──────────────────────────────────── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--color-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  animation: fadeIn var(--transition-fast) forwards;
+}
+
+.modal {
+  background: #021638;
+  border-radius: var(--radius-modal);
+  padding: var(--space-lg) var(--space-xl);
+  min-width: 320px;
+  max-width: 480px;
+  width: 90%;
+  box-shadow: var(--shadow-modal);
+  border: 1px solid rgba(255,255,255,0.07);
+  transform: scale(0.94) translateY(8px);
+  animation: modalIn var(--transition-spring) forwards;
+}
+
+.modal-title {
+  font-size: 14px;
+  font-weight: var(--font-weight-semi);
+  color: var(--color-white);
+  margin-bottom: var(--space-lg);
+  letter-spacing: 0.01em;
+}
+
+.modal-actions {
+  display: flex;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+  margin-top: var(--space-lg);
+}
+
+@keyframes fadeIn  { to { opacity: 1; } }
+@keyframes modalIn { to { opacity: 1; transform: scale(1) translateY(0); } }
+
+/* ── Divider ─────────────────────────────────── */
+.divider {
+  height: 1px;
+  background: rgba(255,255,255,0.06);
+  margin: var(--space-md) 0;
+}

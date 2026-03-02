@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>NikiPanel — CRM</title>
+  <link rel="stylesheet" href="../styles/crm.css" />
+</head>
+<body>
+
+<div id="crm-root">
+
+  <!-- Title -->
+  <div id="crm-title">Client List</div>
+
+  <!-- Toolbar -->
+  <div id="crm-toolbar">
+
+    <!-- Sort -->
+    <div class="dd-wrap" id="dd-sort">
+      <button class="crm-btn" onclick="toggleDD('dd-sort')">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 6h18M7 12h10M11 18h2"/></svg>
+        Sort: <span id="sort-label">Default</span>
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="dd-menu" id="sort-menu">
+        <div class="dd-item active" data-sort="order"    onclick="selectSort('order','Default',this)">📋 Default (Manual)</div>
+        <div class="dd-item"        data-sort="leads"    onclick="selectSort('leads','Leads',this)">🔥 Leads Priority</div>
+        <div class="dd-item"        data-sort="deadline" onclick="selectSort('deadline','Deadline',this)">📅 Deadline</div>
+        <div class="dd-item"        data-sort="progress" onclick="selectSort('progress','Progress',this)">⚡ Progress</div>
+      </div>
+    </div>
+
+    <!-- Sort direction -->
+    <button id="btn-dir" class="asc" title="Toggle direction" onclick="toggleDir()">
+      <span id="dir-icon">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>
+        </svg>
+      </span>
+    </button>
+
+    <!-- Filter: Status -->
+    <div class="dd-wrap" id="dd-status">
+      <button class="crm-btn" onclick="toggleDD('dd-status')">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        Status
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="dd-menu" id="status-menu">
+        <div class="dd-item active" onclick="filterStatus('', this)">
+          <span class="dot" style="background:rgba(242,245,250,0.3)"></span> All Status
+        </div>
+        <div class="dd-item" onclick="filterStatus('Contacted',   this)"><span class="dot" style="background:#FF4DCD"></span> Contacted</div>
+        <div class="dd-item" onclick="filterStatus('Allowed',     this)"><span class="dot" style="background:#F2F5FA"></span> Allowed</div>
+        <div class="dd-item" onclick="filterStatus('Sent',        this)"><span class="dot" style="background:#FFCD42"></span> Sent</div>
+        <div class="dd-item" onclick="filterStatus('Reviewed',    this)"><span class="dot" style="background:#5F5F5F"></span> Reviewed</div>
+        <div class="dd-item" onclick="filterStatus('Negotiation', this)"><span class="dot" style="background:#448AFF"></span> Negotiation</div>
+        <div class="dd-item" onclick="filterStatus('Accepted',    this)"><span class="dot" style="background:#00D886"></span> Accepted</div>
+        <div class="dd-item" onclick="filterStatus('Rejected',    this)"><span class="dot" style="background:#FF0000"></span> Rejected</div>
+      </div>
+    </div>
+
+    <!-- Filter: Task/Progress -->
+    <div class="dd-wrap" id="dd-prog">
+      <button class="crm-btn" onclick="toggleDD('dd-prog')">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        Task
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="dd-menu" id="prog-menu">
+        <div class="dd-item active" onclick="filterProg('', this)">All Progress</div>
+        <div class="dd-item" onclick="filterProg('No Progress', this)">⬜ No Progress</div>
+        <div class="dd-item" onclick="filterProg('In Progress', this)">🔵 In Progress</div>
+        <div class="dd-item" onclick="filterProg('Web Done',    this)">🟢 Web Done</div>
+        <div class="dd-item" onclick="filterProg('Demo Done',   this)">🟡 Demo Done</div>
+        <div class="dd-item" onclick="filterProg('Sent',        this)">🩷 Sent</div>
+      </div>
+    </div>
+
+    <!-- Search -->
+    <div id="search-wrapper">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#0079FF" stroke-width="2.5">
+        <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+      </svg>
+      <input id="crm-search" type="text" placeholder="Search..." oninput="onSearch(this.value)" />
+    </div>
+
+    <!-- Add -->
+    <button id="btn-add-client" title="Add Client" onclick="openAddModal()">+</button>
+  </div>
+
+  <!-- Active filter badges -->
+  <div id="crm-active-filters"></div>
+
+  <!-- Card Grid -->
+  <div id="crm-grid">
+    <div id="crm-loading">
+      <div class="spinner"></div>
+      <span>Loading clients…</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- Context Menu -->
+<div id="crm-context-menu">
+  <div class="ctx-item" onclick="ctxEdit()">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+    Edit
+  </div>
+  <div class="ctx-item danger" onclick="ctxDelete()">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+    Delete
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   crm.js — NikiPanel Client Page
+   + dual-write: deadline → /api/tasks
+═══════════════════════════════════════════ */
+
+const API = 'http://127.0.0.1:8765';
+
+const state = {
+  clients:      [],
+  sortKey:      'order',
+  sortAsc:      true,
+  search:       '',
+  filterStatus: '',
+  filterProg:   '',
+  ctxTarget:    null,
+};
+
+const STATUS_CYCLE = ['Contacted','Allowed','Sent','Reviewed','Negotiation','Accepted','Rejected'];
+const PROG_CYCLE   = ['No Progress','In Progress','Web Done','Demo Done','Sent'];
+const PROG_ICONS   = {
+  'No Progress': '../assets/vectors/blank.svg',
+  'In Progress': '../assets/vectors/process.svg',
+  'Web Done':    '../assets/vectors/webdone.svg',
+  'Demo Done':   '../assets/vectors/demodone.svg',
+  'Sent':        '../assets/vectors/sent.svg',
+};
+
+/* ══════════════════════════════════════════
+   NOTES SYNC HELPERS
+
+   Each client can have one linked task in /api/tasks.
+   We store the task_id on the client record itself (client.task_id).
+
+   - setDeadline  → if task_id exists: PUT (update date), else POST (create)
+   - clearDeadline → if task_id exists: DELETE task, clear task_id on client
+══════════════════════════════════════════ */
+
+/**
+ * Convert a deadline ISO string (datetime) to date-only ISO (YYYY-MM-DD).
+ * Notes only supports date, not time.
+ */
+function deadlineToDate(isoDatetime) {
+  // isoDatetime might be "2026-03-10T14:00" or full ISO
+  return isoDatetime ? isoDatetime.slice(0, 10) : null;
+}
+
+/**
+ * Sync a client's deadline to the Notes task list.
+ * Call this after any deadline change (set or update).
+ * Returns the task_id that was created/updated (or existing one).
+ */
+async function syncDeadlineToNotes(client, newDeadline) {
+  const date = deadlineToDate(newDeadline);
+
+  // Case 1: deadline cleared → delete existing task if any
+  if (!date) {
+    if (client.task_id) {
+      await notesDeleteTask(client.task_id);
+      await patchClientSilent(client.id, { task_id: null });
+      client.task_id = null;
+    }
+    return null;
+  }
+
+  const payload = { title: client.name, date, link: null };
+
+  // Case 2: task already exists → update it
+  if (client.task_id) {
+    try {
+      await fetch(`${API}/api/tasks/${client.task_id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      return client.task_id;
+    } catch (e) {
+      console.warn('[CRM→Notes] PUT task failed, will try POST', e);
+    }
+  }
+
+  // Case 3: no task yet (or PUT failed) → create new one
+  try {
+    const res = await fetch(`${API}/api/tasks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error(`status ${res.status}`);
+    const created = await res.json();
+    // Persist task_id on the client record so future edits update the same task
+    await patchClientSilent(client.id, { task_id: created.id });
+    client.task_id = created.id;
+    return created.id;
+  } catch (e) {
+    console.warn('[CRM→Notes] POST task failed', e);
+    return null;
+  }
+}
+
+async function notesDeleteTask(taskId) {
+  try {
+    await fetch(`${API}/api/tasks/${taskId}`, { method: 'DELETE' });
+  } catch (e) {
+    console.warn('[CRM→Notes] DELETE task failed', e);
+  }
+}
+
+/** PATCH client without triggering a full re-fetch (used for task_id bookkeeping) */
+async function patchClientSilent(id, data) {
+  try {
+    await fetch(`${API}/api/clients/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  } catch (e) {
+    console.warn('[CRM] patchClientSilent failed', e);
+  }
+}
+
+/* ══════════════════════════════════════════
+   INIT
+══════════════════════════════════════════ */
+function initPage() {
+  fetchClients();
+  document.addEventListener('click', onDocClick);
+  document.addEventListener('contextmenu', onDocRightClick);
+}
+
+/* ══════════════════════════════════════════
+   FETCH
+══════════════════════════════════════════ */
+async function fetchClients() {
+  showLoading(true);
+  try {
+    const params = new URLSearchParams({ sort: state.sortKey, asc_dir: state.sortAsc });
+    if (state.search) params.set('search', state.search);
+    const res = await fetch(`${API}/api/clients/?${params}`);
+    if (!res.ok) throw new Error();
+    let data = await res.json();
+
+    if (state.filterStatus) data = data.filter(c => c.status   === state.filterStatus);
+    if (state.filterProg)   data = data.filter(c => c.progress === state.filterProg);
+
+    state.clients = data;
+    renderGrid();
+  } catch(e) {
+    showError();
+  } finally {
+    showLoading(false);
+  }
+}
+
+/* ══════════════════════════════════════════
+   RENDER GRID
+══════════════════════════════════════════ */
+function renderGrid() {
+  const grid = document.getElementById('crm-grid');
+  grid.innerHTML = '';
+
+  if (!state.clients.length) {
+    grid.innerHTML = `<div id="crm-empty"><span style="font-size:28px">📂</span><span>No clients found</span></div>`;
+    return;
+  }
+
+  state.clients.forEach((c, i) => {
+    const card = buildCard(c);
+    card.style.animationDelay = `${i * 0.028}s`;
+    grid.appendChild(card);
+  });
+
+  initDragDrop();
+}
+
+/* ══════════════════════════════════════════
+   BUILD CARD
+══════════════════════════════════════════ */
+function buildCard(client) {
+  const card = document.createElement('div');
+  card.className = 'client-card';
+  card.dataset.id = client.id;
+
+  const statusEl = document.createElement('div');
+  statusEl.className = `card-status status-${client.status}`;
+  statusEl.textContent = client.status;
+  statusEl.addEventListener('click', () => cycleStatus(client.id));
+
+  const nameEl = document.createElement('div');
+  nameEl.className = 'card-name';
+  nameEl.textContent = client.name;
+
+  const actionsEl = document.createElement('div');
+  actionsEl.className = 'card-actions';
+
+  const waBtn = document.createElement('button');
+  waBtn.className = 'card-action-btn btn-wa';
+  setWaIcon(waBtn, client.phone);
+  waBtn.addEventListener('click', () => client.phone ? openWA(client.phone) : openWaModal(client.id));
+
+  const progBtn = document.createElement('button');
+  progBtn.className = 'card-action-btn btn-prog';
+  setProgIcon(progBtn, client.progress);
+  progBtn.addEventListener('click', () => cycleProgress(client.id));
+
+  actionsEl.appendChild(waBtn);
+  actionsEl.appendChild(progBtn);
+
+  const dlEl = buildDeadlineEl(client);
+
+  card.append(statusEl, nameEl, actionsEl, dlEl);
+  return card;
+}
+
+function setWaIcon(btn, phone) {
+  btn.innerHTML = phone
+    ? `<img src="../assets/vectors/wa.svg" alt="WA" />`
+    : `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#011D51" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
+}
+
+function setProgIcon(btn, progress) {
+  const src = PROG_ICONS[progress] || PROG_ICONS['No Progress'];
+  btn.innerHTML = `<img src="${src}" alt="${progress}" title="${progress}" />`;
+}
+
+function buildDeadlineEl(client) {
+  const row = document.createElement('div');
+  row.className = 'card-deadline';
+
+  const calBtn = document.createElement('button');
+  calBtn.className = 'card-deadline-btn';
+  calBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+  calBtn.addEventListener('click', () => openDeadlineModal(client.id, client.deadline));
+  row.appendChild(calBtn);
+
+  if (client.deadline) {
+    const txt = document.createElement('span');
+    txt.className = 'card-deadline-text';
+    txt.textContent = formatDeadline(client.deadline);
+
+    // Small "synced to notes" indicator if task_id exists
+    if (client.task_id) {
+      txt.title = `Synced to Notes (task #${client.task_id})`;
+      txt.style.borderBottom = '1px dotted rgba(68,138,255,0.5)';
+    }
+
+    row.appendChild(txt);
+  }
+  return row;
+}
+
+function formatDeadline(iso) {
+  const d = new Date(iso);
+  const p = n => String(n).padStart(2,'0');
+  return `${p(d.getDate())}/${p(d.getMonth()+1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/* ══════════════════════════════════════════
+   CYCLES
+══════════════════════════════════════════ */
+async function cycleStatus(id) {
+  const c = state.clients.find(c => c.id === id);
+  if (!c) return;
+  const next = STATUS_CYCLE[(STATUS_CYCLE.indexOf(c.status) + 1) % STATUS_CYCLE.length];
+  await patchClient(id, { status: next });
+}
+
+async function cycleProgress(id) {
+  const c = state.clients.find(c => c.id === id);
+  if (!c) return;
+  const next = PROG_CYCLE[(PROG_CYCLE.indexOf(c.progress) + 1) % PROG_CYCLE.length];
+  await patchClient(id, { progress: next });
+}
+
+/* ══════════════════════════════════════════
+   WHATSAPP
+══════════════════════════════════════════ */
+function openWA(phone) {
+  const url = `whatsapp://send?phone=${phone}`;
+  if (window.electronAPI?.openExternal) window.electronAPI.openExternal(url);
+  else window.open(url, '_blank');
+}
+
+/* ══════════════════════════════════════════
+   SORT / FILTER / SEARCH
+══════════════════════════════════════════ */
+function toggleDD(id) {
+  document.querySelectorAll('.dd-menu').forEach(m => {
+    if (m.closest('.dd-wrap').id !== id) m.classList.remove('open');
+  });
+  document.getElementById(id).querySelector('.dd-menu').classList.toggle('open');
+}
+
+function selectSort(key, label, el) {
+  state.sortKey = key;
+  document.getElementById('sort-label').textContent = label;
+  document.querySelectorAll('#sort-menu .dd-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  closeAllDD();
+  fetchClients();
+}
+
+function toggleDir() {
+  state.sortAsc = !state.sortAsc;
+  const btn = document.getElementById('btn-dir');
+  btn.className = state.sortAsc ? 'asc' : 'desc';
+  fetchClients();
+}
+
+function filterStatus(val, el) {
+  state.filterStatus = val;
+  document.querySelectorAll('#status-menu .dd-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  closeAllDD();
+  updateBadges();
+  fetchClients();
+}
+
+function filterProg(val, el) {
+  state.filterProg = val;
+  document.querySelectorAll('#prog-menu .dd-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  closeAllDD();
+  updateBadges();
+  fetchClients();
+}
+
+function updateBadges() {
+  const container = document.getElementById('crm-active-filters');
+  container.innerHTML = '';
+  if (state.filterStatus) {
+    container.appendChild(makeBadge(`Status: ${state.filterStatus}`, () => {
+      state.filterStatus = '';
+      document.querySelector('#status-menu .dd-item').classList.add('active');
+      document.querySelectorAll('#status-menu .dd-item:not(:first-child)').forEach(i => i.classList.remove('active'));
+      updateBadges(); fetchClients();
+    }));
+  }
+  if (state.filterProg) {
+    container.appendChild(makeBadge(`Task: ${state.filterProg}`, () => {
+      state.filterProg = '';
+      document.querySelector('#prog-menu .dd-item').classList.add('active');
+      document.querySelectorAll('#prog-menu .dd-item:not(:first-child)').forEach(i => i.classList.remove('active'));
+      updateBadges(); fetchClients();
+    }));
+  }
+}
+
+function makeBadge(text, onRemove) {
+  const b = document.createElement('div');
+  b.className = 'active-badge';
+  b.innerHTML = `${text} <span>×</span>`;
+  b.addEventListener('click', onRemove);
+  return b;
+}
+
+let searchTimer;
+function onSearch(val) {
+  state.search = val;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(fetchClients, 300);
+}
+
+function closeAllDD() {
+  document.querySelectorAll('.dd-menu').forEach(m => m.classList.remove('open'));
+}
+
+/* ══════════════════════════════════════════
+   API — CLIENTS
+══════════════════════════════════════════ */
+async function createClient(data) {
+  const res = await fetch(`${API}/api/clients/`, {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data)
+  });
+  if (!res.ok) throw new Error();
+  const created = await res.json();
+
+  // Sync deadline to Notes if provided at creation
+  if (data.deadline) {
+    await syncDeadlineToNotes(created, data.deadline);
+  }
+
+  await fetchClients();
+}
+
+async function patchClient(id, data) {
+  const res = await fetch(`${API}/api/clients/${id}`, {
+    method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data)
+  });
+  if (!res.ok) throw new Error();
+  const updated = await res.json();
+  const idx = state.clients.findIndex(c => c.id === id);
+  if (idx > -1) { state.clients[idx] = updated; renderGrid(); }
+}
+
+/**
+ * patchClient for deadline changes — also syncs to Notes.
+ * `data` must contain `deadline` key (even if null).
+ */
+async function patchClientDeadline(id, deadlineValue) {
+  // Get current client (has task_id if previously synced)
+  const client = state.clients.find(c => c.id === id);
+  if (!client) return;
+
+  // 1. Sync to Notes first (creates/updates/deletes task)
+  await syncDeadlineToNotes(client, deadlineValue);
+
+  // 2. Update client deadline on backend
+  await patchClient(id, { deadline: deadlineValue || null });
+}
+
+async function deleteClient(id) {
+  // Also delete linked Notes task if any
+  const client = state.clients.find(c => c.id === id);
+  if (client?.task_id) {
+    await notesDeleteTask(client.task_id);
+  }
+
+  await fetch(`${API}/api/clients/${id}`, { method: 'DELETE' });
+  state.clients = state.clients.filter(c => c.id !== id);
+  renderGrid();
+}
+
+async function saveOrder() {
+  const items = [...document.querySelectorAll('.client-card')].map((el, i) => ({
+    id: parseInt(el.dataset.id), sort_order: i
+  }));
+  await fetch(`${API}/api/clients/reorder`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ items })
+  });
+  items.forEach(item => {
+    const c = state.clients.find(cl => cl.id === item.id);
+    if (c) c.sort_order = item.sort_order;
+  });
+}
+
+/* ══════════════════════════════════════════
+   MODALS
+══════════════════════════════════════════ */
+function openAddModal() {
+  showModal({
+    title: 'Add Client',
+    fields: [
+      { key:'name',     label:'Client Name *', type:'text',           required:true,  placeholder:'e.g. Sentosa Seafood' },
+      { key:'phone',    label:'WhatsApp No.',  type:'tel',            required:false, placeholder:'08xx or 62xx (optional)' },
+      { key:'status',   label:'Status',        type:'select',         options:STATUS_CYCLE, default:'Contacted' },
+      { key:'progress', label:'Progress',      type:'select',         options:PROG_CYCLE,   default:'No Progress' },
+      { key:'deadline', label:'Deadline',      type:'datetime-local', required:false },
+    ],
+    onSave: createClient
+  });
+}
+
+function openEditModal(id) {
+  const client = state.clients.find(c => c.id === id);
+  if (!client) return;
+
+  const prevDeadline = client.deadline ? toInputDT(client.deadline) : '';
+
+  showModal({
+    title: 'Edit Client',
+    defaults: { ...client, deadline: prevDeadline },
+    fields: [
+      { key:'name',     label:'Client Name *', type:'text',           required:true },
+      { key:'phone',    label:'WhatsApp No.',  type:'tel',            required:false, placeholder:'08xx or 62xx' },
+      { key:'status',   label:'Status',        type:'select',         options:STATUS_CYCLE },
+      { key:'progress', label:'Progress',      type:'select',         options:PROG_CYCLE },
+      { key:'deadline', label:'Deadline',      type:'datetime-local', required:false },
+    ],
+    onSave: async (data) => {
+      const newDeadline = data.deadline || null;
+      const deadlineChanged = newDeadline !== (prevDeadline || null);
+
+      if (deadlineChanged) {
+        // Sync name change too: update task title if client name changed
+        if (data.name !== client.name && client.task_id && newDeadline) {
+          // Will be handled inside syncDeadlineToNotes via PUT
+          client.name = data.name; // update local ref before sync
+        }
+        await patchClientDeadline(id, newDeadline);
+        // Also patch the rest of the fields (excluding deadline, already patched)
+        const rest = { ...data };
+        delete rest.deadline;
+        await patchClient(id, rest);
+      } else {
+        // No deadline change — also sync name if client already has a task
+        if (data.name !== client.name && client.task_id && client.deadline) {
+          const date = deadlineToDate(client.deadline);
+          try {
+            await fetch(`${API}/api/tasks/${client.task_id}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ title: data.name, date, link: null }),
+            });
+          } catch (e) {
+            console.warn('[CRM→Notes] name sync failed', e);
+          }
+        }
+        await patchClient(id, data);
+      }
+    }
+  });
+}
+
+function openWaModal(id) {
+  showModal({
+    title: 'Add WhatsApp',
+    fields: [{ key:'phone', label:'WhatsApp No.', type:'tel', required:true, placeholder:'08xx or 62xx' }],
+    onSave: (data) => patchClient(id, { phone: data.phone })
+  });
+}
+
+function openDeadlineModal(id, current) {
+  showModal({
+    title: 'Set Deadline',
+    defaults: { deadline: current ? toInputDT(current) : '' },
+    fields: [{ key:'deadline', label:'Date & Time', type:'datetime-local', required:false }],
+    onSave: async (data) => {
+      // Use patchClientDeadline so Notes gets synced
+      await patchClientDeadline(id, data.deadline || null);
+    }
+  });
+}
+
+function toInputDT(iso) {
+  const d = new Date(iso), p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function showModal({ title, fields, defaults={}, onSave }) {
+  const overlay = document.createElement('div');
+  overlay.className = 'crm-modal-overlay';
+
+  let html = `<div class="crm-modal"><div class="modal-title">${title}</div>`;
+  fields.forEach(f => {
+    html += `<div class="modal-field"><label class="modal-label">${f.label}</label>`;
+    if (f.type === 'select') {
+      const def = defaults[f.key] || f.default || f.options[0];
+      html += `<select class="modal-select" name="${f.key}">${
+        f.options.map(o => `<option value="${o}"${o===def?' selected':''}>${o}</option>`).join('')
+      }</select>`;
+    } else {
+      const val = defaults[f.key] != null ? esc(String(defaults[f.key])) : '';
+      html += `<input class="modal-input" type="${f.type}" name="${f.key}" value="${val}" placeholder="${f.placeholder||''}" ${f.required?'required':''} />`;
+    }
+    html += `</div>`;
+  });
+  html += `<div class="modal-actions">
+    <button class="modal-btn modal-btn-cancel">Cancel</button>
+    <button class="modal-btn modal-btn-save">Save</button>
+  </div></div>`;
+  overlay.innerHTML = html;
+  document.body.appendChild(overlay);
+  setTimeout(() => overlay.querySelector('input,select')?.focus(), 50);
+
+  overlay.querySelector('.modal-btn-cancel').addEventListener('click', () => overlay.remove());
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+  overlay.querySelector('.modal-btn-save').addEventListener('click', async () => {
+    const data = {};
+    fields.forEach(f => {
+      const el = overlay.querySelector(`[name="${f.key}"]`);
+      data[f.key] = el ? el.value.trim() : '';
+    });
+    const missing = fields.filter(f => f.required && !data[f.key]);
+    if (missing.length) { overlay.querySelector(`[name="${missing[0].key}"]`)?.focus(); return; }
+    fields.forEach(f => { if (!f.required && data[f.key] === '') data[f.key] = null; });
+    overlay.querySelector('.modal-btn-save').disabled = true;
+    try { await onSave(data); } catch(e) { console.error(e); }
+    overlay.remove();
+  });
+}
+
+function esc(s) { return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ══════════════════════════════════════════
+   CONTEXT MENU
+══════════════════════════════════════════ */
+function onDocRightClick(e) {
+  const card = e.target.closest('.client-card');
+  closeCtx();
+  if (!card) return;
+  e.preventDefault();
+  state.ctxTarget = parseInt(card.dataset.id);
+  const menu = document.getElementById('crm-context-menu');
+  menu.classList.add('visible');
+  menu.style.left = e.clientX + 'px';
+  menu.style.top  = e.clientY + 'px';
+  requestAnimationFrame(() => {
+    const r = menu.getBoundingClientRect();
+    if (r.right  > window.innerWidth)  menu.style.left = (e.clientX - r.width)  + 'px';
+    if (r.bottom > window.innerHeight) menu.style.top  = (e.clientY - r.height) + 'px';
+  });
+}
+
+function onDocClick(e) {
+  if (!e.target.closest('#crm-context-menu')) closeCtx();
+  if (!e.target.closest('.dd-wrap')) closeAllDD();
+}
+
+function closeCtx() { document.getElementById('crm-context-menu').classList.remove('visible'); }
+
+function ctxEdit()   { if (state.ctxTarget) openEditModal(state.ctxTarget); closeCtx(); }
+function ctxDelete() {
+  if (!state.ctxTarget) return; closeCtx();
+  const c = state.clients.find(c => c.id === state.ctxTarget);
+  if (!c) return;
+  const overlay = document.createElement('div');
+  overlay.className = 'crm-modal-overlay';
+  overlay.innerHTML = `<div class="crm-modal" style="max-width:260px;text-align:center">
+    <div class="modal-title">Delete Client?</div>
+    <p style="color:rgba(242,245,250,0.5);font-size:12px;margin:0 0 16px;font-family:Inter,sans-serif">
+      <strong style="color:#F2F5FA">${esc(c.name)}</strong> will be permanently removed.
+      ${c.task_id ? '<br><span style="color:#448AFF;opacity:.7">Linked Notes task will also be deleted.</span>' : ''}
+    </p>
+    <div class="modal-actions" style="justify-content:center">
+      <button class="modal-btn modal-btn-cancel">Cancel</button>
+      <button class="modal-btn modal-btn-save" style="background:#FF4444">Delete</button>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelector('.modal-btn-cancel').addEventListener('click', () => overlay.remove());
+  overlay.querySelector('.modal-btn-save').addEventListener('click', () => { overlay.remove(); deleteClient(c.id); });
+}
+
+/* ══════════════════════════════════════════
+   DRAG & DROP
+══════════════════════════════════════════ */
+function initDragDrop() {
+  let dragSrc = null;
+  document.querySelectorAll('.client-card').forEach(card => {
+    card.draggable = true;
+    card.addEventListener('dragstart', e => {
+      dragSrc = card; card.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    card.addEventListener('dragend', () => {
+      card.classList.remove('dragging');
+      document.querySelectorAll('.client-card').forEach(c => c.classList.remove('drag-over'));
+      saveOrder();
+    });
+    card.addEventListener('dragover', e => {
+      e.preventDefault();
+      if (card !== dragSrc) {
+        document.querySelectorAll('.client-card').forEach(c => c.classList.remove('drag-over'));
+        card.classList.add('drag-over');
+      }
+    });
+    card.addEventListener('drop', e => {
+      e.preventDefault();
+      if (dragSrc && dragSrc !== card) {
+        const cards = [...document.querySelectorAll('.client-card')];
+        if (cards.indexOf(dragSrc) < cards.indexOf(card)) card.after(dragSrc);
+        else card.before(dragSrc);
+      }
+      card.classList.remove('drag-over');
+    });
+  });
+}
+
+/* ══════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════ */
+function showLoading(show) {
+  const el = document.getElementById('crm-loading');
+  if (el) el.style.display = show ? 'flex' : 'none';
+}
+function showError() {
+  document.getElementById('crm-grid').innerHTML =
+    `<div id="crm-empty"><span style="font-size:24px">⚠️</span><span>Failed to load.<br>Backend running?</span></div>`;
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPage);
+else initPage();
+</script>
+</body>
+</html>

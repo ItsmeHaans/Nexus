@@ -1,0 +1,200 @@
+/* ═══════════════════════════════════════════════════════════
+   home.css  —  NikiPanel · Home Page
+═══════════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  font-family: 'Inter', sans-serif;
+  color: #F2F5FA; background: transparent;
+}
+
+/* ── Wrapper ─────────────────────────────────────────────── */
+.home-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  height: 100vh;
+  padding: 14px 14px 26px 14px;
+  overflow: hidden;
+  margin-bottom:20px;
+}
+
+/* ── Header ──────────────────────────────────────────────── */
+.home-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 2px;
+}
+.welcome-text { font-size: 15px; font-weight: 400; color: #115AB9; }
+.welcome-name { font-weight: 700; color: #F2F5FA; }
+.clock        { font-size: 30px; font-weight: 700; letter-spacing: 2px; color: #F2F5FA; margin-right:20px;}
+
+/* ══════════════════════════════════════════════════════════
+   MAIN GRID
+══════════════════════════════════════════════════════════ */
+.home-grid {
+  display: grid;
+  grid-template-columns: 1.7fr 0.72fr;
+  gap: 10px;
+  flex: 1 1 0;
+  min-height: 0;margin-right:20px;
+
+}
+
+/* ── COL A ───────────────────────────────────────────────── */
+.col-a {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+/* A1 · Game card */
+.game-card {
+  flex: 0 0 38%;
+  background: #011D51;
+  border-radius: 16px;
+  min-height: 0;
+  margin-bottom:10px;
+}
+
+/* ─────────────────────────────────────────────────────────
+   A2 · Bottom row
+   Kolom: [deadlines] [crm-col1 | crm-col2 + btn] [char]
+   Deadline dikecilkan, char dilebar, crm 85%
+───────────────────────────────────────────────────────── */
+.bottom-row {
+  flex: 1 1 0;
+  display: grid;
+  grid-template-columns: 0.95fr 0.4fr 0.55fr;
+  gap: 8px;
+  min-height: 0;
+}
+
+/* A3-1 · Deadlines */
+.deadlines { background: #011D51; border-radius: 14px; height: 252px}
+
+/* A3-2 · CRM wrapper — 2 kolom + button di bawah col-2 */
+.crm-wrapper {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr auto;
+  gap: 6px;
+  min-height: 0;
+  height:80px;
+}
+
+/* CRM cells — col-1 span 2 baris, col-2 = 3 sel + btn */
+.crm-col1 {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  grid-row: 1;
+  grid-column: 1;
+}
+.crm-col2 {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  grid-row: 1;
+  grid-column: 2;
+}
+.crm-cell {
+  flex: 1;
+  background: #011D51;
+  border-radius: 9px;
+  aspect-ratio: 1;
+            height: 80px;/* kotak */
+}
+
+
+
+/* A3-3 · Char portrait */
+.char-block { background: #011D51; border-radius: 14px; height: 252px}
+
+/* ── COL B ───────────────────────────────────────────────── */
+.col-b {
+  display: flex;
+  flex-direction: column;
+  gap: 6.5px;
+  min-height: 0;
+  padding-left: 10px;
+
+}
+
+.quick-link {
+  flex: 0 0 44.5px;
+  background: #011D51;
+  border-radius: 12px;
+}
+
+/* PC Status */
+.pc-status-wrap {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pc-status-label {
+  font-size: 16px; font-weight: 700;
+  flex-shrink: 0; padding-left: 2px;
+}
+.pc-status-circle {
+  width: 100%;
+  aspect-ratio: 1;
+  background: linear-gradient(175deg, #1A52CC 0%, #0A2B6B 70%);
+  border-radius: 14px;
+}
+
+/* Tickers — lebarin, ambil sisa ruang */
+.invest-tickers {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+.ticker-row {
+  flex: 1;
+  min-height: 59.5px;
+  background: #011D51;
+  border-radius: 10px;
+  /* lebarin: padding-left sudah handle, width otomatis 100% */
+}
+
+/* ══════════════════════════════════════════════════════════
+   BOTTOM BAR
+   Music: dari kiri s/d ujung CRM col-1
+   Extra btn: selebar CRM col-2 (kotak)
+   Bot btn: selebar char-block (kotak)
+
+   bottom-row columns: 0.85fr  0.6fr        0.45fr
+   crm-wrapper col:           [col1 | col2]
+   bottom-bar:  [  music   ] [extra-btn] [bot-btn]
+   Proporsi: 0.85 + (0.6/2) = 0.85+0.3 = 1.15fr | 0.3fr | 0.45fr
+══════════════════════════════════════════════════════════ */
+.home-bottom-bar {
+  flex-shrink: 0;
+  width: calc((100% - 10px) * (1.7 / (1.7 + 0.72)))-10px;
+  display: grid;
+  grid-template-columns: 327px 94px 94px;  /* [FIX 3] btn fixed size = kotak */
+  gap: 6px;
+  height: 94px;
+}
+.music-section {
+  background: #011D51;
+  border-radius: 17px;
+}
+.extra-btn {
+  background: #011D51;
+  border-radius: 12px;
+  /* height = 54px (dari parent), width = 54px → kotak */
+}

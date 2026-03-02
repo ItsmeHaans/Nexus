@@ -1,0 +1,39 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# PyInstaller output
+dist/
+build/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Database (auto-generated)
+*.db
+*.db-shm
+*.db-wal
+
+# Environment
+.env
+
+# Data lokal (runtime)
+data/
+backend/data/code_icons/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Log
+*.log

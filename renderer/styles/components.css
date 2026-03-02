@@ -1,0 +1,505 @@
+/* ═══════════════════════════════════════════════
+   NikiPanel — Components CSS
+   Reusable: panel, card, btn, badge, input, modal,
+             context-menu, calendar
+   ═══════════════════════════════════════════════ */
+
+/* ── Panel (dark container) ──────────────────── */
+.panel {
+  background    : var(--color-card);
+  border-radius : var(--radius-panel);
+  overflow      : hidden;
+}
+
+/* ── Search bar ──────────────────────────────── */
+.search-wrap {
+  display     : flex;
+  align-items : center;
+  gap         : var(--space-sm);
+}
+
+.search-input {
+  flex          : 1;
+  height        : 29px; /* Figma 317 / 10.96 */
+  padding       : 0 var(--space-md);
+  background    : var(--color-input-bg);
+  border        : 1px solid transparent;
+  border-radius : var(--radius-md);
+  color         : var(--color-white);
+  font-family   : var(--font-main);
+  font-size     : var(--font-size-sm);
+  font-weight   : var(--font-weight-med);
+  outline       : none;
+  transition    : border-color var(--transition-fast),
+                  background   var(--transition-fast);
+}
+
+.search-input::placeholder { color: var(--color-sidebar); }
+.search-input:focus {
+  border-color : var(--color-border-focus);
+  background   : rgba(0,121,255,0.5);
+}
+
+/* ── Icon button (+ button) ──────────────────── */
+.btn-icon {
+  width            : 29px;
+  height           : 29px;
+  flex-shrink      : 0;
+  display          : flex;
+  align-items      : center;
+  justify-content  : center;
+  background       : var(--color-accent-mid);
+  border           : none;
+  border-radius    : var(--radius-md);
+  color            : var(--color-white);
+  font-size        : 18px;
+  font-weight      : var(--font-weight-semi);
+  cursor           : pointer;
+  transition       : background var(--transition-fast),
+                     transform  var(--transition-spring),
+                     box-shadow var(--transition-fast);
+  line-height      : 1;
+}
+
+.btn-icon:hover {
+  background  : var(--color-neon);
+  box-shadow  : var(--shadow-neon);
+  transform   : scale(1.08);
+}
+.btn-icon:active { transform: scale(0.96); }
+
+/* ── Primary button ──────────────────────────── */
+.btn {
+  display       : inline-flex;
+  align-items   : center;
+  gap           : var(--space-xs);
+  padding       : 6px var(--space-md);
+  border        : none;
+  border-radius : var(--radius-md);
+  font-family   : var(--font-main);
+  font-size     : var(--font-size-sm);
+  font-weight   : var(--font-weight-semi);
+  cursor        : pointer;
+  transition    : all var(--transition-fast);
+  white-space   : nowrap;
+}
+
+.btn-primary {
+  background  : var(--color-accent-mid);
+  color       : var(--color-white);
+  box-shadow  : var(--shadow-btn);
+}
+.btn-primary:hover {
+  background  : var(--color-neon);
+  box-shadow  : var(--shadow-neon);
+}
+
+.btn-ghost {
+  background  : transparent;
+  color       : var(--color-white-dim);
+  border      : 1px solid var(--color-border);
+}
+.btn-ghost:hover {
+  background  : var(--color-white-faint);
+  color       : var(--color-white);
+}
+
+.btn-danger {
+  background  : var(--color-danger-bg);
+  color       : var(--color-danger);
+  border      : 1px solid rgba(239,68,68,0.3);
+}
+.btn-danger:hover {
+  background  : rgba(239,68,68,0.22);
+}
+
+/* ── Task card ───────────────────────────────── */
+.task-card {
+  display         : flex;
+  align-items     : center;
+  justify-content : space-between;
+  gap             : var(--space-sm);
+  padding         : 0 var(--space-md);
+  height          : 61px; /* Figma 674 / 10.96 */
+  background      : var(--color-accent);
+  border-radius   : var(--radius-card);
+  cursor          : pointer;
+  transition      : background var(--transition-fast),
+                    transform  var(--transition-fast);
+  user-select     : none;
+}
+
+.task-card:hover    { background: #1668d0; transform: translateX(2px); }
+.task-card:active   { transform: translateX(0); }
+.task-card.has-link { cursor: pointer; }
+
+.task-card__left {
+  display     : flex;
+  align-items : center;
+  gap         : var(--space-sm);
+  min-width   : 0;
+}
+
+.task-card__title {
+  font-size   : var(--font-size-base);
+  font-weight : var(--font-weight-semi);
+  color       : var(--color-white);
+  white-space : nowrap;
+  overflow    : hidden;
+  text-overflow : ellipsis;
+}
+
+.task-card__right {
+  display     : flex;
+  align-items : center;
+  gap         : var(--space-sm);
+  flex-shrink : 0;
+}
+
+/* Date badge (Figma: white box kanan atas) */
+.task-date-badge {
+  display         : flex;
+  flex-direction  : column;
+  align-items     : center;
+  justify-content : center;
+  width           : 36px;
+  height          : 36px;
+  background      : var(--color-white);
+  border-radius   : var(--radius-sm);
+  line-height     : 1;
+}
+
+.task-date-badge__day {
+  font-size   : 13px;
+  font-weight : var(--font-weight-bold);
+  color       : var(--color-sidebar);
+}
+
+.task-date-badge__month {
+  font-size   : 8px;
+  font-weight : var(--font-weight-semi);
+  color       : var(--color-accent);
+  letter-spacing : 0.04em;
+}
+
+/* Link badge */
+.badge-link {
+  display       : inline-flex;
+  align-items   : center;
+  gap           : 3px;
+  padding       : 2px 7px;
+  background    : rgba(255,255,255,0.12);
+  border-radius : var(--radius-sm);
+  font-size     : var(--font-size-xs);
+  font-weight   : var(--font-weight-med);
+  color         : var(--color-neon);
+  border        : 1px solid rgba(91,168,255,0.25);
+  transition    : background var(--transition-fast);
+}
+.badge-link:hover { background: rgba(91,168,255,0.2); }
+
+/* ── Badge generic ───────────────────────────── */
+.badge {
+  display       : inline-flex;
+  align-items   : center;
+  padding       : 2px 8px;
+  border-radius : 99px;
+  font-size     : var(--font-size-xs);
+  font-weight   : var(--font-weight-med);
+}
+.badge-blue    { background: rgba(91,168,255,0.15); color: var(--color-neon); }
+.badge-green   { background: var(--color-success-bg); color: var(--color-success); }
+.badge-red     { background: var(--color-danger-bg); color: var(--color-danger); }
+
+/* ── Context menu ────────────────────────────── */
+.context-menu {
+  position      : fixed;
+  z-index       : 9000;
+  min-width     : 140px;
+  padding       : var(--space-xs);
+  background    : #0d2d6e;
+  border        : 1px solid var(--color-border);
+  border-radius : var(--radius-card);
+  box-shadow    : var(--shadow-modal);
+  animation     : fadeScaleIn 0.12s ease;
+}
+
+.context-menu__item {
+  display       : flex;
+  align-items   : center;
+  gap           : var(--space-sm);
+  padding       : 7px var(--space-sm);
+  border-radius : var(--radius-sm);
+  font-size     : var(--font-size-sm);
+  font-weight   : var(--font-weight-med);
+  color         : var(--color-white);
+  cursor        : pointer;
+  transition    : background var(--transition-fast);
+}
+.context-menu__item:hover { background: var(--color-white-faint); }
+.context-menu__item.danger { color: var(--color-danger); }
+.context-menu__item.danger:hover { background: var(--color-danger-bg); }
+
+/* ── Modal overlay ───────────────────────────── */
+.modal-overlay {
+  position        : fixed;
+  inset           : 0;
+  z-index         : 8000;
+  display         : flex;
+  align-items     : center;
+  justify-content : center;
+  background      : var(--color-overlay);
+  backdrop-filter : blur(4px);
+  animation       : fadeIn 0.18s ease;
+}
+
+.modal {
+  width         : 380px;
+  background    : #0d2d6e;
+  border        : 1px solid rgba(91,168,255,0.15);
+  border-radius : var(--radius-lg);
+  box-shadow    : var(--shadow-modal);
+  overflow      : hidden;
+  animation     : slideUp 0.22s cubic-bezier(0.34,1.4,0.64,1);
+}
+
+.modal__header {
+  display         : flex;
+  align-items     : center;
+  justify-content : space-between;
+  padding         : var(--space-md) var(--space-lg);
+  border-bottom   : 1px solid var(--color-border);
+}
+
+.modal__title {
+  font-size   : var(--font-size-base);
+  font-weight : var(--font-weight-semi);
+  color       : var(--color-white);
+}
+
+.modal__close {
+  width       : 24px; height: 24px;
+  display     : flex;
+  align-items : center;
+  justify-content : center;
+  background  : transparent;
+  border      : none;
+  border-radius : var(--radius-sm);
+  color       : var(--color-white-dim);
+  font-size   : 16px;
+  cursor      : pointer;
+  transition  : all var(--transition-fast);
+}
+.modal__close:hover { background: var(--color-white-faint); color: var(--color-white); }
+
+.modal__body {
+  padding : var(--space-lg);
+  display : flex;
+  flex-direction : column;
+  gap     : var(--space-md);
+}
+
+.modal__footer {
+  display         : flex;
+  justify-content : flex-end;
+  gap             : var(--space-sm);
+  padding         : var(--space-md) var(--space-lg);
+  border-top      : 1px solid var(--color-border);
+}
+
+/* ── Input field ─────────────────────────────── */
+.field {
+  display        : flex;
+  flex-direction : column;
+  gap            : var(--space-xs);
+}
+
+.field__label {
+  font-size   : var(--font-size-xs);
+  font-weight : var(--font-weight-semi);
+  color       : var(--color-white-dim);
+  letter-spacing : 0.05em;
+  text-transform : uppercase;
+}
+
+.field__input,
+.field__textarea {
+  padding       : 8px var(--space-md);
+  background    : var(--color-white-faint);
+  border        : 1px solid var(--color-border);
+  border-radius : var(--radius-md);
+  color         : var(--color-white);
+  font-family   : var(--font-main);
+  font-size     : var(--font-size-sm);
+  outline       : none;
+  transition    : border-color var(--transition-fast),
+                  background   var(--transition-fast);
+}
+.field__input::placeholder,
+.field__textarea::placeholder { color: rgba(255,255,255,0.25); }
+.field__input:focus,
+.field__textarea:focus {
+  border-color : var(--color-border-focus);
+  background   : rgba(91,168,255,0.06);
+}
+
+.field__input[type="date"] { color-scheme: dark; }
+
+.field__textarea {
+  resize     : vertical;
+  min-height : 70px;
+}
+
+/* ── Calendar ────────────────────────────────── */
+.calendar {
+  display        : flex;
+  flex-direction : column;
+  height         : 100%;
+  overflow       : hidden;
+}
+
+.calendar__header {
+  display         : flex;
+  align-items     : center;
+  justify-content : space-between;
+  padding         : 10px 14px;
+  background      : var(--color-accent-mid);
+  border-radius   : var(--radius-card) var(--radius-card) 0 0;
+}
+
+.calendar__year {
+  font-size   : var(--font-size-sm);
+  font-weight : var(--font-weight-bold);
+  color       : var(--color-white);
+}
+
+.calendar__month {
+  font-size      : var(--font-size-sm);
+  font-weight    : var(--font-weight-bold);
+  color          : var(--color-white);
+  letter-spacing : 0.1em;
+  text-transform : uppercase;
+}
+
+.calendar__nav {
+  display     : flex;
+  align-items : center;
+  gap         : var(--space-xs);
+}
+
+.calendar__nav-btn {
+  width       : 22px; height: 22px;
+  display     : flex;
+  align-items : center;
+  justify-content : center;
+  background  : rgba(255,255,255,0.12);
+  border      : none;
+  border-radius : var(--radius-sm);
+  color       : var(--color-white);
+  font-size   : 12px;
+  cursor      : pointer;
+  transition  : background var(--transition-fast);
+}
+.calendar__nav-btn:hover { background: rgba(255,255,255,0.25); }
+
+.calendar__grid {
+  flex     : 1;
+  display  : grid;
+  grid-template-columns : repeat(7, 1fr);
+  background : var(--color-card);
+  border   : 1px solid var(--color-border);
+  border-top : none;
+  border-radius : 0 0 var(--radius-card) var(--radius-card);
+  overflow : hidden;
+}
+
+.calendar__cell {
+  display         : flex;
+  align-items     : center;
+  justify-content : center;
+  aspect-ratio    : 1;
+  font-size       : var(--font-size-xs);
+  font-weight     : var(--font-weight-med);
+  color           : var(--color-white-dim);
+  border          : 0.5px solid rgba(255,255,255,0.04);
+  cursor          : pointer;
+  transition      : background var(--transition-fast), color var(--transition-fast);
+}
+
+.calendar__cell--header {
+  background    : rgba(255,255,255,0.04);
+  color         : var(--color-white-dim);
+  font-weight   : var(--font-weight-semi);
+  font-size     : 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor        : default;
+  aspect-ratio  : unset;
+  padding       : 5px 0;
+}
+
+.calendar__cell--other-month { color: rgba(255,255,255,0.2); }
+
+.calendar__cell--today {
+  color      : var(--color-neon);
+  font-weight: var(--font-weight-bold);
+  position   : relative;
+}
+.calendar__cell--today::after {
+  content       : '';
+  position      : absolute;
+  bottom        : 3px;
+  left          : 50%;
+  transform     : translateX(-50%);
+  width         : 4px; height: 4px;
+  border-radius : 50%;
+  background    : var(--color-neon);
+}
+
+.calendar__cell--selected {
+  background : var(--color-accent-mid) !important;
+  color      : var(--color-white) !important;
+  font-weight: var(--font-weight-bold);
+  border-radius: 4px;
+}
+
+.calendar__cell:not(.calendar__cell--header):not(.calendar__cell--other-month):hover {
+  background : var(--color-white-faint);
+  color      : var(--color-white);
+}
+
+.calendar__cell--has-task::before {
+  content       : '';
+  position      : absolute;
+  top           : 3px;
+  right         : 3px;
+  width         : 4px; height: 4px;
+  border-radius : 50%;
+  background    : var(--color-accent-mid);
+}
+.calendar__cell--has-task { position: relative; }
+
+/* ── Scrollable task list ────────────────────── */
+.task-list {
+  display        : flex;
+  flex-direction : column;
+  gap            : var(--space-sm);
+  overflow-y     : auto;
+  scrollbar-width: none;
+}
+.task-list::-webkit-scrollbar { display: none; }
+
+/* ── Divider ─────────────────────────────────── */
+.divider {
+  height     : 1px;
+  background : var(--color-border);
+  flex-shrink: 0;
+}
+
+/* ── Animations ──────────────────────────────── */
+@keyframes fadeIn      { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeScaleIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+@keyframes slideUp     { from { opacity: 0; transform: translateY(16px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes taskSlideIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+
+.task-card { animation: taskSlideIn 0.18s ease both; }

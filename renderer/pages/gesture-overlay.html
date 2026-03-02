@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Gesture Debug – NikiPanel</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d0d0d;
+      color: #eee;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 24px;
+    }
+    h1 { font-size: 1.2rem; opacity: .5; letter-spacing: 2px; text-transform: uppercase; }
+
+    /* Status badges */
+    #badges { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .badge {
+      padding: 6px 16px;
+      border-radius: 99px;
+      font-size: .8rem;
+      font-weight: 600;
+      background: #222;
+      border: 1px solid #333;
+      transition: all .2s;
+    }
+    .badge.on { background: #00ff8820; border-color: #00ff88; color: #00ff88; }
+    .badge.alert { background: #ff444420; border-color: #ff4444; color: #ff4444; }
+
+    /* Gesture indicator */
+    #gesture-box {
+      width: 220px;
+      height: 220px;
+      border: 2px solid #333;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: border-color .2s;
+    }
+    #gesture-icon { font-size: 5rem; line-height: 1; }
+    #gesture-name { font-size: .9rem; opacity: .6; }
+
+    /* Log */
+    #log {
+      width: 420px;
+      max-height: 200px;
+      overflow-y: auto;
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: .75rem;
+      font-family: monospace;
+    }
+    .log-entry { padding: 2px 0; border-bottom: 1px solid #1a1a1a; }
+    .log-entry:last-child { border: none; }
+    .ts { opacity: .35; margin-right: 8px; }
+
+    /* Progress bars */
+    #meters { display: flex; gap: 16px; }
+    .meter { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .meter label { font-size: .7rem; opacity: .5; text-transform: uppercase; }
+    .bar-wrap {
+      width: 16px;
+      height: 100px;
+      background: #1a1a1a;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+    }
+    .bar {
+      width: 100%;
+      background: #00ff88;
+      border-radius: 8px;
+      transition: height .2s;
+    }
+    .bar.blue { background: #4488ff; }
+    .meter span { font-size: .7rem; opacity: .7; }
+  </style>
+</head>
+<body>
+  <h1>🤚 NikiPanel Gesture Debug</h1>
+
+  <div id="badges">
+    <div class="badge" id="badge-conn">● WS: Connecting…</div>
+    <div class="badge" id="badge-gesture">GESTURE: ON</div>
+    <div class="badge" id="badge-cursor">CURSOR MODE: OFF</div>
+    <div class="badge" id="badge-ai">AI MODE: OFF</div>
+  </div>
+
+  <div style="display:flex; gap:32px; align-items:center;">
+    <div id="meters">
+      <div class="meter">
+        <label>Vol</label>
+        <div class="bar-wrap"><div class="bar" id="vol-bar" style="height:50%"></div></div>
+        <span id="vol-val">50%</span>
+      </div>
+      <div class="meter">
+        <label>Bri</label>
+        <div class="bar-wrap"><div class="bar blue" id="bri-bar" style="height:50%"></div></div>
+        <span id="bri-val">50%</span>
+      </div>
+    </div>
+
+    <div id="gesture-box">
+      <div id="gesture-icon">✋</div>
+      <div id="gesture-name">Waiting…</div>
+    </div>
+  </div>
+
+  <div id="log"></div>
+
+  <script>
+    const ICONS = {
+      "1_fingers"   : "☝️",
+      "2_fingers"   : "✌️",
+      "3_fingers"   : "🤟",
+      "4_fingers"   : "🖖",
+      "5_fingers"   : "🖐️",
+      "thumbs_up"   : "👍",
+      "thumbs_down" : "👎",
+      "fist"        : "✊",
+      "none"        : "🤚",
+    };
+
+    function log(msg, color = "#aaa") {
+      const el   = document.getElementById("log");
+      const ts   = new Date().toLocaleTimeString("id-ID");
+      const line = document.createElement("div");
+      line.className = "log-entry";
+      line.innerHTML = `<span class="ts">${ts}</span><span style="color:${color}">${msg}</span>`;
+      el.prepend(line);
+      while (el.children.length > 60) el.removeChild(el.lastChild);
+    }
+
+    function setGesture(name) {
+      document.getElementById("gesture-icon").textContent = ICONS[name] ?? "❓";
+      document.getElementById("gesture-name").textContent = name;
+    }
+
+    function setBadge(id, text, on = false, alert = false) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = "badge" + (on ? " on" : "") + (alert ? " alert" : "");
+    }
+
+    function setBar(id, valId, pct) {
+      document.getElementById(id).style.height   = pct + "%";
+      document.getElementById(valId).textContent = pct + "%";
+    }
+
+    // ── WebSocket ────────────────────────
+    let ws, retryTimer;
+
+    function connect() {
+      ws = new WebSocket("ws://localhost:8766");
+
+      ws.onopen = () => {
+        setBadge("badge-conn", "● WS: Connected", true);
+        log("✅ Gesture server terhubung", "#00ff88");
+      };
+
+      ws.onclose = () => {
+        setBadge("badge-conn", "● WS: Disconnected", false, true);
+        log("❌ Disconnected, retry…", "#ff4444");
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(connect, 2000);
+      };
+
+      ws.onmessage = (evt) => {
+        let d; try { d = JSON.parse(evt.data); } catch { return; }
+
+        switch (d.event) {
+          case "volume":
+            setBar("vol-bar", "vol-val", d.value ?? 50);
+            setGesture("1_fingers");
+            log(`🔊 Volume ${d.dir === "up" ? "▲" : "▼"} → ${d.value}%`);
+            break;
+          case "brightness":
+            setBar("bri-bar", "bri-val", d.value ?? 50);
+            setGesture("2_fingers");
+            log(`☀️ Brightness ${d.dir === "up" ? "▲" : "▼"} → ${d.value}%`);
+            break;
+          case "ai_mode":
+            setBadge("badge-ai", `AI MODE: ${d.active ? "ON" : "OFF"}`, d.active);
+            setGesture(d.active ? "3_fingers" : "none");
+            log(`🤖 AI Mode ${d.active ? "ON" : "OFF"}`, d.active ? "#00ff88" : "#ff4444");
+            break;
+          case "cursor_mode":
+            setBadge("badge-cursor", `CURSOR MODE: ${d.active ? "ON" : "OFF"}`, d.active);
+            log(`🖱️ Cursor mode ${d.active ? "ON" : "OFF"}`);
+            break;
+          case "gesture_off":
+            setBadge("badge-gesture", "GESTURE: OFF", false, true);
+            log("✋ Gesture semua OFF", "#ff4444");
+            break;
+          case "gesture_on":
+            setBadge("badge-gesture", "GESTURE: ON", true);
+            log("✅ Gesture ON", "#00ff88");
+            break;
+          case "scroll":
+            setGesture(d.dir === "up" ? "thumbs_up" : "thumbs_down");
+            log(`↕️ Scroll ${d.dir}`);
+            break;
+          case "click":
+            setGesture("fist");
+            log("🖱️ Click");
+            break;
+          case "cursor":
+            // Update cursor position indicator (ringan, jangan log tiap frame)
+            break;
+        }
+      };
+    }
+
+    connect();
+  </script>
+</body>
+</html>

@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Notes</title>
+  <link rel="stylesheet" href="../styles/global.css" />
+  <link rel="stylesheet" href="../styles/note.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════
+     NOTES PAGE
+════════════════════════════════════════════════ -->
+<div class="notes-wrapper" id="notesPage">
+
+  <!-- "Notes" title — Figma x=1150 y=324, #115AB9 SemiBold 170 -->
+  <div class="notes-page-title">Notes</div>
+
+  <!-- 2-column main layout -->
+  <div class="notes-main">
+
+    <!-- ── LEFT PANEL ─────────────────────────── -->
+    <!-- Figma: 5432×4225 @x=1227,y=643 r=150 #011D51 -->
+    <div class="notes-left">
+
+      <div class="notes-topbar">
+        <input
+          type="text"
+          class="search-input"
+          id="searchInput"
+          placeholder="Search"
+          autocomplete="off"
+        />
+        <button class="btn-icon" id="btnAddTask" title="Add task for today">+</button>
+      </div>
+
+      <div class="section-label">Today — <span id="todayLabel">…</span></div>
+
+      <div class="task-list" id="todayTaskList">
+        <div class="loading-state"><div class="loading-spinner"></div></div>
+      </div>
+
+    </div><!-- /notes-left -->
+
+    <!-- ── RIGHT COLUMN ────────────────────────── -->
+    <div class="notes-right">
+
+      <!-- Date panel top — Figma: 2574×3343 @x=5644,y=643 r=150 #011D51 -->
+      <div class="date-panel" id="datePanelWrap">
+        <div class="date-panel__header">
+          <span class="date-panel__date" id="selectedDateLabel">—</span>
+          <button class="btn-icon" id="btnAddTaskDate" title="Add task to selected date">+</button>
+        </div>
+        <div class="date-panel__task-list" id="datePanelList">
+          <div class="loading-state"><div class="loading-spinner"></div></div>
+        </div>
+      </div>
+
+      <!-- Calendar — Figma: 2596×3343 @x=5644,y=3479 r=150 #011D51 -->
+      <div class="calendar-panel">
+        <div class="calendar" id="calendarWidget">
+          <div class="calendar__header">
+            <span class="calendar__year"  id="calYear">2026</span>
+            <span class="calendar__month" id="calMonth">JANUARY</span>
+            <div class="calendar__nav">
+              <button class="calendar__nav-btn" id="calPrev">&#8249;</button>
+              <button class="calendar__nav-btn" id="calNext">&#8250;</button>
+            </div>
+          </div>
+          <div class="calendar__grid" id="calGrid"></div>
+        </div>
+      </div>
+
+    </div><!-- /notes-right -->
+
+  </div><!-- /notes-main -->
+</div>
+
+<!-- ═══ MODAL — no dark overlay ════════════════ -->
+<div class="modal-overlay hidden" id="taskModal">
+  <div class="modal">
+    <div class="modal__header">
+      <span class="modal__title" id="modalTitle">Add Task</span>
+      <button class="modal__close" id="modalClose">✕</button>
+    </div>
+    <div class="modal__body">
+      <div class="field">
+        <label class="field__label" for="inputTitle">Title</label>
+        <input class="field__input" id="inputTitle" type="text" placeholder="Task title…" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label class="field__label" for="inputDate">Date</label>
+        <input class="field__input" id="inputDate" type="date" />
+      </div>
+      <div class="field">
+        <label class="field__label" for="inputLink">
+          Link&nbsp;<span style="opacity:.4;font-weight:400;text-transform:none;font-size:9px">(optional)</span>
+        </label>
+        <input class="field__input" id="inputLink" type="url" placeholder="https://…" autocomplete="off" />
+      </div>
+    </div>
+    <div class="modal__footer">
+      <button class="btn btn-ghost"   id="modalCancel">Cancel</button>
+      <button class="btn btn-primary" id="modalSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CONTEXT MENU ════════════════════════════ -->
+<div class="context-menu hidden" id="contextMenu">
+  <div class="context-menu__item" id="ctxEdit">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+    </svg>
+    Edit
+  </div>
+  <div class="context-menu__item danger" id="ctxDelete">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polyline points="3 6 5 6 21 6"/>
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+      <path d="M10 11v6M14 11v6"/>
+    </svg>
+    Delete
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SCRIPT — sama seperti v2, tidak berubah
+════════════════════════════════════════════════ -->
+<script>
+/* ── Config ───────────────────────────────────── */
+const API      = 'http://127.0.0.1:8765';
+const TIMEZONE = 'Asia/Jakarta';
+
+/* ── Timezone helpers ─────────────────────────── */
+function nowWIB() {
+  return new Date(new Date().toLocaleString('en-US', { timeZone: TIMEZONE }));
+}
+function todayWIB() { return localISO(nowWIB()); }
+function offsetWIB(days) { const d = nowWIB(); d.setDate(d.getDate() + days); return localISO(d); }
+function localISO(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function isoToDisplayDate(iso) { const [y,m,d] = iso.split('-'); return `${d}/${m}/${y}`; }
+
+/* ── Mock data (API fallback) ─────────────────── */
+const MOCK_TASKS = [
+  { id:1, title:'UI Review',        date:todayWIB(),   link:'' },
+  { id:2, title:'Buy Groceries',    date:todayWIB(),   link:'https://tokopedia.com' },
+  { id:3, title:'Team Meeting',     date:offsetWIB(1), link:'https://meet.google.com' },
+  { id:4, title:'Deploy Hotfix',    date:offsetWIB(3), link:'' },
+  { id:5, title:'Client Follow-up', date:offsetWIB(7), link:'' },
+];
+
+/* ── Constants ────────────────────────────────── */
+const MONTHS       = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE',
+                      'JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun',
+                      'Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* ── State ────────────────────────────────────── */
+const state = {
+  tasks      : [],
+  selectedISO: null,
+  calYear    : 0,
+  calMonth   : 0,
+  editingId  : null,
+  searchQuery: '',
+};
+
+/* ── DOM shortcuts ────────────────────────────── */
+const $             = id => document.getElementById(id);
+const todayTaskList = $('todayTaskList');
+const datePanelList = $('datePanelList');
+const todayLbl      = $('todayLabel');
+const selectedLbl   = $('selectedDateLabel');
+const searchInput   = $('searchInput');
+const taskModal     = $('taskModal');
+const modalTitle    = $('modalTitle');
+const inputTitle    = $('inputTitle');
+const inputDate     = $('inputDate');
+const inputLink     = $('inputLink');
+const contextMenu   = $('contextMenu');
+
+/* ── API helpers ──────────────────────────────── */
+async function apiFetch(path, opts = {}) {
+  const res = await fetch(`${API}${path}`, {
+    headers: { 'Content-Type': 'application/json' }, ...opts,
+  });
+  if (!res.ok) throw new Error(`API ${res.status}`);
+  if (res.status === 204) return null;
+  return res.json();
+}
+async function loadTasks() {
+  try { return await apiFetch('/api/tasks'); }
+  catch { console.warn('[NikiPanel] API unavailable — mock'); return MOCK_TASKS; }
+}
+async function apiCreate(payload) {
+  try { return await apiFetch('/api/tasks', { method:'POST', body:JSON.stringify(payload) }); }
+  catch { return { id:Date.now(), ...payload }; }
+}
+async function apiUpdate(id, payload) {
+  try { return await apiFetch(`/api/tasks/${id}`, { method:'PUT', body:JSON.stringify(payload) }); }
+  catch { return { id, ...payload }; }
+}
+async function apiDelete(id) {
+  try { await apiFetch(`/api/tasks/${id}`, { method:'DELETE' }); } catch {}
+}
+
+/* ── Escape HTML ──────────────────────────────── */
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ── Build task card (left) ───────────────────── */
+function buildCard(task, delay = 0) {
+  const card = document.createElement('div');
+  card.className = 'task-card';
+  card.dataset.id = task.id;
+  card.style.animationDelay = `${delay}ms`;
+
+  const [,m,d] = task.date.split('-');
+  const mon = MONTHS_SHORT[parseInt(m,10)-1];
+
+  card.innerHTML = `
+    <div class="task-card__left">
+      <span class="task-card__title">${esc(task.title)}</span>
+    </div>
+    <div class="task-card__right">
+      ${task.link ? `<span class="badge-link">
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>link</span>` : ''}
+      <div class="task-date-badge">
+        <span class="task-date-badge__day">${d}</span>
+        <span class="task-date-badge__month">${mon}</span>
+      </div>
+    </div>`;
+
+  card.addEventListener('click', () => { if (task.link) window.open(task.link, '_blank'); });
+  card.addEventListener('contextmenu', e => { e.preventDefault(); showCtx(e.clientX, e.clientY, task); });
+  return card;
+}
+
+/* ── Build task row (right date panel) ────────── */
+function buildRow(task, delay = 0) {
+  const row = document.createElement('div');
+  row.className = 'task-row';
+  row.dataset.id = task.id;
+  row.style.animationDelay = `${delay}ms`;
+  row.innerHTML = `
+    <div class="task-row__bullet"></div>
+    <span class="task-row__title">${esc(task.title)}</span>
+    ${task.link ? `<span class="badge-link" style="font-size:8px">link</span>` : ''}`;
+  row.addEventListener('click', () => { if (task.link) window.open(task.link, '_blank'); });
+  row.addEventListener('contextmenu', e => { e.preventDefault(); showCtx(e.clientX, e.clientY, task); });
+  return row;
+}
+
+/* ── Render today list (left panel) ──────────── */
+function renderLeft() {
+  const today = todayWIB();
+  todayLbl.textContent = isoToDisplayDate(today);
+
+  let list = state.tasks.filter(t => t.date === today);
+  if (state.searchQuery) {
+    const q = state.searchQuery.toLowerCase();
+    list = state.tasks.filter(t => t.title.toLowerCase().includes(q));
+  }
+
+  todayTaskList.innerHTML = '';
+  if (!list.length) {
+    todayTaskList.innerHTML = `<div class="notes-empty">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".35">
+        <rect x="3" y="4" width="18" height="18" rx="2"/>
+        <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+        <line x1="3" y1="10" x2="21" y2="10"/>
+      </svg>
+      <span>${state.searchQuery ? 'No results' : 'No tasks today'}</span>
+    </div>`;
+    return;
+  }
+  list.forEach((t, i) => todayTaskList.appendChild(buildCard(t, i * 45)));
+}
+
+/* ── Render date panel (right top) ──────────── */
+function renderRight(iso) {
+  selectedLbl.textContent = isoToDisplayDate(iso);
+  const list = state.tasks.filter(t => t.date === iso);
+  datePanelList.innerHTML = '';
+  if (!list.length) {
+    datePanelList.innerHTML = `<div class="date-no-tasks">No tasks on this date.</div>`;
+    return;
+  }
+  list.forEach((t, i) => datePanelList.appendChild(buildRow(t, i * 40)));
+}
+
+/* ── Render calendar ──────────────────────────── */
+function renderCalendar() {
+  const { calYear:y, calMonth:m } = state;
+  $('calYear').textContent  = y;
+  $('calMonth').textContent = MONTHS[m];
+
+  const grid = $('calGrid');
+
+  // Fade-out grid before re-render
+  grid.style.opacity = '0';
+  grid.style.transition = 'opacity 0.12s ease';
+
+  requestAnimationFrame(() => {
+    grid.innerHTML = '';
+
+    ['MON','TUE','WED','THU','FRI','SAT','SUN'].forEach(d => {
+      const h = document.createElement('div');
+      h.className = 'calendar__cell calendar__cell--header';
+      h.textContent = d;
+      grid.appendChild(h);
+    });
+
+    const today       = todayWIB();
+    const selISO      = state.selectedISO;
+    const taskDates   = new Set(state.tasks.map(t => t.date));
+    const daysInMonth = new Date(y, m+1, 0).getDate();
+    const daysInPrev  = new Date(y, m, 0).getDate();
+
+    let startDow = new Date(y, m, 1).getDay();
+    startDow = (startDow === 0) ? 6 : startDow - 1; // Mon=0
+
+    const totalCells = Math.ceil((startDow + daysInMonth) / 7) * 7;
+
+    for (let i = 0; i < totalCells; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'calendar__cell';
+
+      let dayNum, iso, isCurrent = true;
+
+      if (i < startDow) {
+        dayNum = daysInPrev - startDow + i + 1;
+        iso    = localISO(new Date(y, m-1, dayNum));
+        isCurrent = false;
+        cell.classList.add('calendar__cell--other-month');
+      } else {
+        dayNum = i - startDow + 1;
+        if (dayNum > daysInMonth) {
+          dayNum -= daysInMonth;
+          iso     = localISO(new Date(y, m+1, dayNum));
+          isCurrent = false;
+          cell.classList.add('calendar__cell--other-month');
+        } else {
+          iso = localISO(new Date(y, m, dayNum));
+        }
+      }
+
+      cell.textContent  = dayNum;
+      cell.dataset.date = iso;
+
+      if (iso === today)  cell.classList.add('calendar__cell--today');
+      if (iso === selISO) cell.classList.add('calendar__cell--selected');
+      if (taskDates.has(iso)) cell.classList.add('calendar__cell--has-task');
+
+      if (isCurrent) {
+        cell.addEventListener('click', () => {
+          state.selectedISO = iso;
+          renderCalendar();
+          renderRight(iso);
+        });
+      }
+
+      grid.appendChild(cell);
+    }
+
+    // Fade in
+    requestAnimationFrame(() => {
+      grid.style.opacity = '1';
+    });
+  });
+}
+
+/* ── Full refresh ─────────────────────────────── */
+function refresh() {
+  renderLeft();
+  renderRight(state.selectedISO || todayWIB());
+  renderCalendar();
+}
+
+/* ── Modal ────────────────────────────────────── */
+function openModal(task = null, prefillDate = null) {
+  state.editingId         = task?.id ?? null;
+  modalTitle.textContent  = task ? 'Edit Task' : 'Add Task';
+  inputTitle.value  = task?.title ?? '';
+  inputDate.value   = task?.date  ?? (prefillDate || todayWIB());
+  inputLink.value   = task?.link  ?? '';
+  [inputTitle, inputDate, inputLink].forEach(el => el.style.borderColor = '');
+  taskModal.classList.remove('hidden');
+  setTimeout(() => inputTitle.focus(), 80);
+}
+
+function closeModal() {
+  taskModal.classList.add('hidden');
+  state.editingId = null;
+}
+
+async function saveModal() {
+  const title = inputTitle.value.trim();
+  const date  = inputDate.value;
+  const link  = inputLink.value.trim();
+
+  inputTitle.style.borderColor = !title ? '#EF4444' : '';
+  inputDate.style.borderColor  = !date  ? '#EF4444' : '';
+  if (!title || !date) return;
+
+  const payload = { title, date, link: link || null };
+
+  if (state.editingId) {
+    const updated = await apiUpdate(state.editingId, payload);
+    const idx = state.tasks.findIndex(t => t.id === state.editingId);
+    if (idx !== -1) state.tasks[idx] = updated;
+  } else {
+    const created = await apiCreate(payload);
+    state.tasks.push(created);
+  }
+
+  closeModal();
+  refresh();
+}
+
+/* ── Context menu ─────────────────────────────── */
+let _ctxTask = null;
+function showCtx(x, y, task) {
+  _ctxTask = task;
+  contextMenu.style.left = `${Math.min(x, window.innerWidth  - 160)}px`;
+  contextMenu.style.top  = `${Math.min(y, window.innerHeight -  90)}px`;
+  contextMenu.classList.remove('hidden');
+}
+function hideCtx() { contextMenu.classList.add('hidden'); _ctxTask = null; }
+
+/* ── Init ─────────────────────────────────────── */
+async function initPage() {
+  const today = nowWIB();
+  state.calYear     = today.getFullYear();
+  state.calMonth    = today.getMonth();
+  state.selectedISO = todayWIB();
+
+  todayTaskList.innerHTML = '<div class="loading-state"><div class="loading-spinner"></div></div>';
+  datePanelList.innerHTML = '<div class="loading-state"><div class="loading-spinner"></div></div>';
+
+  state.tasks = await loadTasks();
+  refresh();
+
+  searchInput.addEventListener('input', e => {
+    state.searchQuery = e.target.value;
+    renderLeft();
+  });
+
+  $('btnAddTask').addEventListener('click',     () => openModal(null, todayWIB()));
+  $('btnAddTaskDate').addEventListener('click', () => openModal(null, state.selectedISO || todayWIB()));
+
+  $('modalSave').addEventListener('click',   saveModal);
+  $('modalCancel').addEventListener('click', closeModal);
+  $('modalClose').addEventListener('click',  closeModal);
+  taskModal.addEventListener('click', e => { if (e.target === taskModal) closeModal(); });
+
+  [inputTitle, inputDate, inputLink].forEach(el =>
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') saveModal(); })
+  );
+
+  $('ctxEdit').addEventListener('click', () => {
+    if (!_ctxTask) return;
+    const t = _ctxTask; hideCtx(); openModal(t);
+  });
+
+  $('ctxDelete').addEventListener('click', async () => {
+    if (!_ctxTask) return;
+    const id = _ctxTask.id; hideCtx();
+    await apiDelete(id);
+    state.tasks = state.tasks.filter(t => t.id !== id);
+    refresh();
+  });
+
+  document.addEventListener('click',   hideCtx);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); hideCtx(); } });
+
+  $('calPrev').addEventListener('click', () => {
+    state.calMonth--;
+    if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+    renderCalendar();
+  });
+  $('calNext').addEventListener('click', () => {
+    state.calMonth++;
+    if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+    renderCalendar();
+  });
+}
+
+document.readyState === 'loading'
+  ? document.addEventListener('DOMContentLoaded', initPage)
+  : initPage();
+</script>
+</body>
+</html>

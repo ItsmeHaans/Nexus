@@ -1,0 +1,484 @@
+/* ═══════════════════════════════════════════════════════════
+   crm.css — NikiPanel CRM
+
+   Electron window @ 1920×1080:
+     winWidth  = round(1920 * 0.60) = 1152px
+     winHeight = round(1152 * 6591/9467) = 802px
+     scale     = 9467 / 1152 = 8.218
+
+   Content area (CRM grid) ≈ 858px wide
+   → 3 cards per row: 219×3 + 17×2 = 691px ✓
+   ═══════════════════════════════════════════════════════════ */
+
+:root {
+  /* Status colors */
+  --s-contacted:   #FF4DCD;
+  --s-allowed:     #F2F5FA;
+  --s-sent:        #FFCD42;
+  --s-reviewed:    #5F5F5F;
+  --s-negotiation: #448AFF;
+  --s-accepted:    #00D886;
+  --s-rejected:    #FF0000;
+
+  /* UI colors */
+  --bg-card:    #011D51;
+  --bg-toolbar: #011D51;
+  --accent:     #0079FF;
+  --text:       #F2F5FA;
+  --muted:      rgba(242,245,250,0.42);
+
+  /* ── Card geometry (Figma ÷ 8.218) ──────────────────
+     Card:    1797 × 1392 → 219 × 169px
+     Gap X:   136        → 17px
+     Gap Y:   141        → 17px
+     Radius:  150        → 18px
+     Status H:314        → 38px
+     Button:  456        → 55px
+  ──────────────────────────────────────────────────── */
+  --card-w:    180px;
+  --card-h:    220px;
+  --card-gap:  11px;
+  --card-r:    18px;
+  --status-h:  38px;
+  --btn-size:  45px;
+  --btn-icon:  28px;
+  --btn-r:     10px;
+  --btn-gap:   9px;
+}
+
+/* ── Root ──────────────────────────────────────────────── */
+#crm-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  padding: 13px 15px 0;
+  box-sizing: border-box;
+}
+
+/* ── Title ─────────────────────────────────────────────── */
+#crm-title {
+  color: #115AB9;
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  margin-bottom: 9px;
+  flex-shrink: 0;
+}
+
+/* ── Toolbar ────────────────────────────────────────────── */
+#crm-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+
+.crm-btn {
+  background: var(--bg-toolbar);
+  border: none;
+  border-radius: 40px;
+  color: var(--accent);
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: 11px;
+  padding: 0 12px;
+  height: 30px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.16s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.crm-btn:hover { background: #012a70; }
+
+/* ── Dropdowns ──────────────────────────────────────────── */
+.dd-wrap { position: relative; flex-shrink: 0; }
+
+.dd-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  background: #011D51;
+  border: 1px solid rgba(0,121,255,0.25);
+  border-radius: 10px;
+  overflow: hidden;
+  z-index: 300;
+  min-width: 158px;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.65);
+}
+.dd-menu.open { display: block; }
+
+.dd-item {
+  padding: 7px 13px;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.13s;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.dd-item:hover  { background: rgba(0,121,255,0.15); }
+.dd-item.active { color: var(--accent); }
+
+.dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ── Dir toggle ─────────────────────────────────────────── */
+#btn-dir {
+  background: var(--bg-toolbar);
+  border: none; border-radius: 40px;
+  width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--accent);
+  transition: background 0.16s;
+  flex-shrink: 0;
+}
+#btn-dir:hover { background: #012a70; }
+#dir-icon { display: flex; transition: transform 0.2s; }
+#btn-dir.desc #dir-icon { transform: rotate(180deg); }
+
+/* ── Search ─────────────────────────────────────────────── */
+#search-wrapper {
+  position: relative;
+  flex: 1; min-width: 70px; max-width: 180px;
+}
+#search-wrapper svg {
+  position: absolute; left: 10px; top: 50%;
+  transform: translateY(-50%); pointer-events: none;
+}
+#crm-search {
+  width: 100%; height: 30px;
+  background: var(--bg-toolbar);
+  border: none; border-radius: 40px;
+  color: var(--accent);
+  font-family: 'Inter', sans-serif;
+  font-weight: 600; font-size: 11px;
+  padding: 0 12px 0 28px;
+  box-sizing: border-box; outline: none;
+  transition: background 0.16s;
+}
+#crm-search::placeholder { color: var(--accent); opacity: 0.5; }
+#crm-search:focus { background: #012a70; }
+
+/* ── Add btn ────────────────────────────────────────────── */
+#btn-add-client {
+  margin-left: auto;
+  margin-right: 32px;
+  background: var(--bg-toolbar);
+  border: none; border-radius: 8px;
+  width: 42px; height: 42px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--accent);
+  font-size: 32px; font-weight: 300; line-height: 1;
+  transition: background 0.16s, transform 0.12s;
+  flex-shrink: 0;
+}
+#btn-add-client:hover { background: #012a70; transform: scale(1.08); }
+
+/* ── Active filter badges ───────────────────────────────── */
+#crm-active-filters {
+  display: flex; align-items: center;
+  gap: 5px; flex-wrap: wrap; flex-shrink: 0;
+}
+#crm-active-filters:not(:empty) { margin-bottom: 6px; }
+
+.active-badge {
+  display: flex; align-items: center; gap: 3px;
+  padding: 2px 8px;
+  background: rgba(0,121,255,0.12);
+  border: 1px solid rgba(0,121,255,0.28);
+  border-radius: 20px;
+  font-family: 'Inter', sans-serif;
+  font-size: 10px; font-weight: 600;
+  color: var(--accent); cursor: pointer;
+  transition: all 0.13s;
+}
+.active-badge:hover {
+  background: rgba(255,68,68,0.1);
+  border-color: rgba(255,68,68,0.3);
+  color: #FF4444;
+}
+
+/* ══════════════════════════════════════════════════════════
+   CARD GRID
+
+   3 cards × 219px + 2 gaps × 17px = 691px of 858px available
+   Using auto-fill so it adapts gracefully to other screen sizes
+   (4K users get 4 cards, HD laptop gets 3)
+══════════════════════════════════════════════════════════ */
+#crm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--card-w));
+  gap: var(--card-gap);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 16px;
+  align-content: start;
+  flex: 1;
+}
+#crm-grid::-webkit-scrollbar       { width: 3px; }
+#crm-grid::-webkit-scrollbar-track { background: transparent; }
+#crm-grid::-webkit-scrollbar-thumb { background: rgba(0,121,255,0.28); border-radius: 3px; }
+
+/* ══════════════════════════════════════════════════════════
+   CARD  (fixed geometry, no hover shadow to avoid clipping)
+══════════════════════════════════════════════════════════ */
+.client-card {
+  width:  var(--card-w);   /* 219px */
+  height: var(--card-h);   /* 169px */
+  background: var(--bg-card);
+  border-radius: var(--card-r);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  cursor: default;
+  user-select: none;
+  /* No box-shadow — was clipping in overflow:hidden grid */
+  transition: transform 0.16s;
+  animation: cardIn 0.2s ease both;
+}
+.client-card:hover { transform: translateY(-2px); }
+.client-card.dragging  { opacity: 0.5; transform: scale(0.96); }
+.client-card.drag-over { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ── 1. Status label ─────────────────────────────────────
+   Figma: h=314px → 38px | font-size 200→bold readable at ~13px
+   Text: Inter Bold, dark color on colored bg
+─────────────────────────────────────────────────────── */
+.card-status {
+  height: var(--status-h);   /* 38px */
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--card-r) var(--card-r) 0 0;
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: filter 0.14s;
+  user-select: none;
+}
+.card-status:hover  { filter: brightness(1.08); }
+.card-status:active { filter: brightness(0.9);  }
+
+.status-Contacted   { background: var(--s-contacted);   color: #011D51; }
+.status-Allowed     { background: var(--s-allowed);     color: #011D51; }
+.status-Sent        { background: var(--s-sent);        color: #011D51; }
+.status-Reviewed    { background: var(--s-reviewed);    color: #F2F5FA; }
+.status-Negotiation { background: var(--s-negotiation); color: #011D51; }
+.status-Accepted    { background: var(--s-accepted);    color: #011D51; }
+.status-Rejected    { background: var(--s-rejected);    color: #F2F5FA; }
+
+/* ── 2. Client name ──────────────────────────────────────
+   Figma: y=415, Inter Bold 200, white
+   flex:1 → vertically centered between status & buttons
+   Long names: shrink font, no overflow
+─────────────────────────────────────────────────────── */
+.card-name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:2px 8px;
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 17px;
+  text-align: center;
+  line-height: 1.2;
+  overflow: hidden;
+  word-break: break-word;
+  hyphens: auto;
+}
+
+/* ── 3. Action buttons ───────────────────────────────────
+   Figma: 456×456px → 55×55px | y=957 → ~86px from card top
+   Left  btn: WA green  (#25D366)
+   Right btn: Progress blue (#0079FF)
+─────────────────────────────────────────────────────── */
+.card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--btn-gap);       /* 9px */
+  padding: 4px 10px;
+  flex-shrink: 0;
+}
+
+.card-action-btn {
+  width:  var(--btn-size);   /* 55px */
+  height: var(--btn-size);
+  border-radius: var(--btn-r);
+  border: none;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; padding: 0; flex-shrink: 0;
+  transition: filter 0.14s, transform 0.11s;
+}
+.card-action-btn:hover  { filter: brightness(1.12); transform: scale(1.05); }
+.card-action-btn:active { transform: scale(0.93); }
+
+.btn-wa   { background: #25D366; }
+.btn-prog { background: var(--accent); }
+
+.card-action-btn img,
+.card-action-btn svg {
+  width:  var(--btn-icon);   /* 28px */
+  height: var(--btn-icon);
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* ── 4. Deadline / Calendar ──────────────────────────────
+   Figma: y=1532 → near card bottom (card h=169px)
+─────────────────────────────────────────────────────── */
+.card-deadline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 8px 6px;
+  flex-shrink: 0;
+  min-height: 20px;
+}
+
+.card-deadline-btn {
+  background: none; border: none;
+  cursor: pointer; padding: 1px;
+  display: flex; align-items: center;
+  opacity: 0.4; transition: opacity 0.14s;
+}
+.card-deadline-btn:hover { opacity: 1; }
+.card-deadline-btn svg   { width: 16px; height: 16px; color: var(--text); }
+
+.card-deadline-text {
+  font-family: 'Inter', sans-serif;
+  font-size: 13.5px; font-weight: 700;
+  color: var(--muted);
+}
+
+/* ══════════════════════════════════════════════════════════
+   CONTEXT MENU
+══════════════════════════════════════════════════════════ */
+#crm-context-menu {
+  position: fixed;
+  background: #011D51;
+  border: 1px solid rgba(0,121,255,0.28);
+  border-radius: 10px; overflow: hidden;
+  z-index: 500; min-width: 120px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+  display: none;
+}
+#crm-context-menu.visible {
+  display: block;
+  animation: menuIn 0.11s ease;
+}
+@keyframes menuIn {
+  from { opacity: 0; transform: scale(0.92) translateY(-3px); }
+  to   { opacity: 1; transform: none; }
+}
+.ctx-item {
+  padding: 8px 14px;
+  font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500;
+  color: var(--text); cursor: pointer;
+  transition: background 0.13s;
+  display: flex; align-items: center; gap: 8px;
+}
+.ctx-item:hover        { background: rgba(0,121,255,0.16); }
+.ctx-item.danger       { color: #FF4444; }
+.ctx-item.danger:hover { background: rgba(255,68,68,0.1); }
+
+/* ══════════════════════════════════════════════════════════
+   MODAL
+══════════════════════════════════════════════════════════ */
+.crm-modal-overlay {
+  position: fixed; inset: 0; z-index: 400;
+  display: flex; align-items: center; justify-content: center;
+}
+.crm-modal {
+  background: #011D51;
+  border: 1px solid rgba(0,121,255,0.28);
+  border-radius: 15px; padding: 22px;
+  min-width: 270px; max-width: 310px; width: 100%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.78);
+  animation: modalIn 0.2s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.87) translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+.modal-title {
+  font-family: 'Inter', sans-serif; font-weight: 700;
+  font-size: 14px; color: var(--text); margin-bottom: 16px;
+}
+.modal-field { margin-bottom: 11px; display: flex; flex-direction: column; gap: 4px; }
+.modal-label {
+  font-family: 'Inter', sans-serif; font-size: 10px; font-weight: 600;
+  color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em;
+}
+.modal-input, .modal-select {
+  background: rgba(0,121,255,0.08);
+  border: 1px solid rgba(0,121,255,0.2);
+  border-radius: 8px; color: var(--text);
+  font-family: 'Inter', sans-serif; font-size: 12.5px;
+  padding: 7px 11px; outline: none;
+  width: 100%; box-sizing: border-box;
+  transition: border-color 0.14s;
+}
+.modal-input:focus, .modal-select:focus { border-color: var(--accent); }
+.modal-input::placeholder { color: rgba(242,245,250,0.25); }
+.modal-select {
+  cursor: pointer; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%230079FF' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center;
+  background-color: rgba(0,121,255,0.08);
+}
+.modal-select option { background: #011D51; }
+.modal-actions { display: flex; gap: 7px; margin-top: 16px; justify-content: flex-end; }
+.modal-btn {
+  font-family: 'Inter', sans-serif; font-weight: 600;
+  font-size: 12px; padding: 6px 16px;
+  border-radius: 8px; border: none; cursor: pointer;
+  transition: filter 0.14s, transform 0.11s;
+}
+.modal-btn:hover      { filter: brightness(1.1); transform: translateY(-1px); }
+.modal-btn-cancel     { background: rgba(255,255,255,0.06); color: var(--muted); }
+.modal-btn-save       { background: var(--accent); color: #fff; }
+
+/* ── Loading / Empty ───────────────────────────────────── */
+#crm-loading, #crm-empty {
+  grid-column: 1 / -1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 10px; padding: 40px 0;
+  color: var(--muted);
+  font-family: 'Inter', sans-serif; font-size: 12px;
+}
+.spinner {
+  width: 26px; height: 26px;
+  border: 3px solid rgba(0,121,255,0.12);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.72s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+

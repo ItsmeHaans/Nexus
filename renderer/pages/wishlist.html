@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>NikiPanel — Wishlist</title>
+  <link rel="stylesheet" href="../styles/wishlist.css" />
+</head>
+<body>
+
+<div id="wl-root">
+
+  <div id="wl-title">Wish List</div>
+
+  <div id="wl-toolbar">
+    <div class="dd-wrap" id="dd-sort">
+      <button class="wl-btn" onclick="toggleDD('dd-sort')">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M7 12h10M11 18h2"/></svg>
+        <span id="sort-label">Priority</span>
+        <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="dd-menu" id="sort-menu">
+        <div class="dd-item active" onclick="selectSort('priority','Priority',this)">🔥 Priority</div>
+        <div class="dd-item"        onclick="selectSort('order','Manual',this)">📋 Manual</div>
+        <div class="dd-item"        onclick="selectSort('price','Price',this)">💰 Price</div>
+        <div class="dd-item"        onclick="selectSort('name','Name',this)">🔤 Name</div>
+        <div class="dd-item"        onclick="selectSort('status','Status',this)">⚡ Status</div>
+      </div>
+    </div>
+
+    <button id="btn-dir" class="asc" onclick="toggleDir()">
+      <span id="dir-icon">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></svg>
+      </span>
+    </button>
+
+    <div class="dd-wrap" id="dd-priority">
+      <button class="wl-btn" onclick="toggleDD('dd-priority')">
+        Priority
+        <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="dd-menu" id="priority-menu">
+        <div class="dd-item active" onclick="filterPriority('',this)"><span class="dot" style="background:rgba(232,237,247,.2)"></span>All</div>
+        <div class="dd-item" onclick="filterPriority('High',this)">  <span class="dot" style="background:#FF4DCD"></span>High</div>
+        <div class="dd-item" onclick="filterPriority('Medium',this)"><span class="dot" style="background:#FFCD42"></span>Medium</div>
+        <div class="dd-item" onclick="filterPriority('Low',this)">   <span class="dot" style="background:#00D886"></span>Low</div>
+      </div>
+    </div>
+
+    <div class="dd-wrap" id="dd-status">
+      <button class="wl-btn" onclick="toggleDD('dd-status')">
+        Status
+        <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="dd-menu" id="status-menu">
+        <div class="dd-item active" onclick="filterStatus('',this)"><span class="dot" style="background:rgba(232,237,247,.2)"></span>All</div>
+        <div class="dd-item" onclick="filterStatus('Pending',this)">  <span class="dot" style="background:#448AFF"></span>Pending</div>
+        <div class="dd-item" onclick="filterStatus('OnGoing',this)"> <span class="dot" style="background:#FFCD42"></span>OnGoing</div>
+        <div class="dd-item" onclick="filterStatus('Done',this)">   <span class="dot" style="background:#00D886"></span>Done</div>
+      </div>
+    </div>
+
+    <div id="search-wrapper">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="rgba(232,237,247,.3)" stroke-width="2.5">
+        <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+      </svg>
+      <input id="wl-search" type="text" placeholder="Search…" oninput="onSearch(this.value)" />
+    </div>
+
+    <button id="btn-add-item" onclick="openAddModal()">+</button>
+  </div>
+
+  <div id="wl-active-filters"></div>
+
+  <div id="wl-list">
+    <div id="wl-loading"><div class="spinner"></div><span>Loading…</span></div>
+  </div>
+</div>
+
+<!-- Context Menu -->
+<div id="wl-ctx-menu">
+  <div class="ctx-item" onclick="ctxEdit()">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+    Edit
+  </div>
+  <div class="ctx-item" onclick="ctxToggleDone()">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+    <span id="ctx-done-label">Mark Done</span>
+  </div>
+  <div class="ctx-item danger" onclick="ctxDelete()">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+    Delete
+  </div>
+</div>
+
+<!-- Achievement -->
+<div id="achievement-overlay">
+  <div class="achieve-card">
+    <div class="achieve-icon" id="achieve-icon">🎉</div>
+    <div class="achieve-label">Achievement Unlocked</div>
+    <div class="achieve-title" id="achieve-title">–</div>
+    <div class="achieve-sub">Added to your collection ✦</div>
+  </div>
+</div>
+
+<!-- Crop Overlay -->
+<div id="crop-overlay">
+  <div id="crop-container"><img id="crop-img" draggable="false" /></div>
+  <div id="crop-zoom-wrap">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(232,237,247,.4)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+    <input type="range" id="crop-zoom" min="0.5" max="4" step="0.05" value="1" oninput="applyCropZoom()" />
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(232,237,247,.4)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+  </div>
+  <div class="crop-actions">
+    <button class="crop-btn" onclick="cancelCrop()">Cancel</button>
+    <button class="crop-btn primary" onclick="confirmCrop()">Apply</button>
+  </div>
+</div>
+
+<script>
+const API = 'http://127.0.0.1:8765';
+
+const state = {
+  items: [], sortKey: 'priority', sortAsc: true,
+  search: '', filterPriority: '', filterStatus: '',
+  ctxTarget: null,
+};
+
+const PRIORITY_CYCLE = ['High','Medium','Low'];
+const STATUS_CYCLE   = ['Pending','OnGoing','Done'];
+
+function initPage() {
+  fetchItems();
+  document.addEventListener('click', onDocClick);
+  document.addEventListener('contextmenu', onDocRightClick);
+}
+
+/* ── FETCH ─────────────────────────────────────────── */
+async function fetchItems() {
+  showLoading(true);
+  try {
+    const p = new URLSearchParams({ sort: state.sortKey, asc_dir: state.sortAsc });
+    if (state.search)         p.set('search',   state.search);
+    if (state.filterPriority) p.set('priority', state.filterPriority);
+    if (state.filterStatus)   p.set('status',   state.filterStatus);
+    const res = await fetch(`${API}/api/wishlist/?${p}`);
+    if (!res.ok) throw new Error();
+    state.items = await res.json();
+    renderList();
+  } catch(e) { showError(); }
+  finally    { showLoading(false); }
+}
+
+/* ── RENDER ────────────────────────────────────────── */
+function renderList() {
+  const list = document.getElementById('wl-list');
+  list.innerHTML = '';
+  if (!state.items.length) {
+    list.innerHTML = `<div id="wl-empty"><span style="font-size:26px">✦</span><span>Your wishlist is empty.</span></div>`;
+    return;
+  }
+  state.items.forEach((item, i) => {
+    const card = buildCard(item);
+    card.style.animationDelay = `${i * 0.03}s`;
+    list.appendChild(card);
+  });
+  initDragDrop();
+}
+
+/* ── BUILD CARD ────────────────────────────────────── */
+function buildCard(item) {
+  const card = document.createElement('div');
+  card.className = `wl-card p-${item.priority} s-${item.status}`;
+  card.dataset.id = item.id;
+
+  /* Photo */
+  const photo = document.createElement('div');
+  photo.className = 'card-photo';
+
+  if (item.image_data) {
+    photo.innerHTML = `<img src="${item.image_data}" alt="${esc(item.name)}" />`;
+  } else {
+    photo.innerHTML = `
+      <div class="card-photo-empty">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/>
+          <path d="M21 15l-5-5L5 21"/>
+        </svg>
+        <span>Add photo</span>
+      </div>`;
+  }
+  photo.addEventListener('click', () => openImagePickerFor(item.id, card));
+  photo.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    pasteImageFromClipboard(src => {
+      openCropper(src, async dataUrl => { await patchItem(item.id, { image_data: dataUrl }); });
+    });
+  });
+
+  /* Priority glow dot */
+  const priDot = document.createElement('div');
+  priDot.className = 'card-pri-dot';
+  photo.appendChild(priDot);
+
+  /* Link btn overlay */
+  if (item.link) {
+    const linkBtn = document.createElement('button');
+    linkBtn.className = `card-link-btn ${getLinkClass(item.link, item.link_type)}`;
+    linkBtn.title = item.link;
+    linkBtn.innerHTML = getLinkIcon(item.link, item.link_type);
+    linkBtn.addEventListener('click', e => { e.stopPropagation(); openLink(item.link); });
+    photo.appendChild(linkBtn);
+  }
+
+  /* Info strip */
+  const info = document.createElement('div');
+  info.className = 'card-info';
+
+  const nameEl = document.createElement('div');
+  nameEl.className = 'card-name';
+  nameEl.textContent = item.name;
+
+  const bottom = document.createElement('div');
+  bottom.className = 'card-bottom';
+
+  const priceEl = document.createElement('div');
+  if (item.price) {
+    priceEl.className = 'card-price';
+    priceEl.textContent = formatPrice(item.price);
+  } else {
+    priceEl.className = 'card-price-empty';
+    priceEl.textContent = '—';
+  }
+
+  const statusEl = document.createElement('div');
+  statusEl.className = `card-status status-${item.status}`;
+  statusEl.textContent = item.status;
+  statusEl.addEventListener('click', () => cycleStatus(item.id));
+
+  bottom.append(priceEl, statusEl);
+  info.append(nameEl, bottom);
+  card.append(photo, info);
+  return card;
+}
+
+/* ── HELPERS ───────────────────────────────────────── */
+function formatPrice(p) {
+  if (p >= 1000000) return `Rp ${(p/1000000).toFixed(1)}jt`;
+  if (p >= 1000)    return `Rp ${(p/1000).toFixed(0)}k`;
+  return `Rp ${p}`;
+}
+
+function getLinkClass(link, type) {
+  if (type==='youtube'||link.includes('youtube')||link.includes('youtu.be')) return 'yt';
+  if (type==='tiktok' ||link.includes('tiktok'))  return 'tt';
+  return '';
+}
+
+function getLinkIcon(link, type) {
+  if (type==='youtube'||link.includes('youtube')||link.includes('youtu.be'))
+    return `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.5A3 3 0 00.5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 002.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 002.1-2.1C24 15.9 24 12 24 12s0-3.9-.5-5.8zM9.7 15.5V8.5l6.3 3.5-6.3 3.5z"/></svg>`;
+  if (type==='tiktok'||link.includes('tiktok'))
+    return `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M19.6 3.3A4.8 4.8 0 0115.2 0h-3.4v16.4a2.9 2.9 0 11-2.5-2.9v-3.5A6.3 6.3 0 103.9 16.4V3.3h15.7z"/></svg>`;
+  return `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`;
+}
+
+function openLink(url) {
+  if (window.nikiPanel?.openExternal)      window.nikiPanel.openExternal(url);
+  else if (window.electronAPI?.openExternal) window.electronAPI.openExternal(url);
+  else window.open(url, '_blank');
+}
+
+/* ── CYCLES ────────────────────────────────────────── */
+async function cycleStatus(id) {
+  const item = state.items.find(i=>i.id===id); if (!item) return;
+  const next = STATUS_CYCLE[(STATUS_CYCLE.indexOf(item.status)+1) % STATUS_CYCLE.length];
+  await patchItem(id, { status: next });
+  if (next === 'Done') setTimeout(() => showAchievement(item.name), 260);
+}
+
+/* ── IMAGE UPLOAD ──────────────────────────────────── */
+function openImagePickerFor(itemId, cardEl) {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*';
+  input.onchange = e => {
+    const file = e.target.files[0]; if (!file) return;
+    openCropper(URL.createObjectURL(file), async dataUrl => {
+      await patchItem(itemId, { image_data: dataUrl });
+    });
+  };
+  input.click();
+}
+
+/* ── PASTE IMAGE FROM CLIPBOARD ────────────────────── */
+async function pasteImageFromClipboard(onGotFile) {
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      const imgType = item.types.find(t => t.startsWith('image/'));
+      if (imgType) {
+        const blob = await item.getType(imgType);
+        onGotFile(URL.createObjectURL(blob));
+        return;
+      }
+    }
+  } catch(e) {
+    // Fallback: listen for paste event once
+  }
+  // Fallback via paste event
+  const handler = ev => {
+    const file = [...(ev.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));
+    if (file) { document.removeEventListener('paste', handler); onGotFile(URL.createObjectURL(file.getAsFile())); }
+  };
+  document.addEventListener('paste', handler);
+  // Auto-remove after 5s if nothing pasted
+  setTimeout(() => document.removeEventListener('paste', handler), 5000);
+}
+
+/* ── ACHIEVEMENT ───────────────────────────────────── */
+function showAchievement(name) {
+  const o = document.getElementById('achievement-overlay');
+  document.getElementById('achieve-title').textContent = name;
+  document.getElementById('achieve-icon').textContent = ['🎉','🛍️','🏆','✨','🎊'][Math.floor(Math.random()*5)];
+  o.classList.add('show');
+  spawnConfetti();
+  setTimeout(() => { o.classList.remove('show'); clearConfetti(); }, 3200);
+}
+function spawnConfetti() {
+  const o = document.getElementById('achievement-overlay');
+  const colors = ['#FF4DCD','#FFCD42','#00D886','#0079FF','#FF5555','#fff'];
+  for (let i=0; i<55; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.cssText = `left:${Math.random()*100}%;top:${-5-Math.random()*10}%;background:${colors[Math.floor(Math.random()*colors.length)]};width:${5+Math.random()*7}px;height:${5+Math.random()*7}px;border-radius:${Math.random()>.5?'50%':'2px'};animation-duration:${1.2+Math.random()*1.8}s;animation-delay:${Math.random()*.8}s;`;
+    o.appendChild(p);
+  }
+}
+function clearConfetti() { document.querySelectorAll('.confetti-piece').forEach(p=>p.remove()); }
+
+/* ── TOOLBAR ───────────────────────────────────────── */
+function toggleDD(id) {
+  document.querySelectorAll('.dd-menu').forEach(m => {
+    if (m.closest('.dd-wrap')?.id !== id) m.classList.remove('open');
+  });
+  document.getElementById(id).querySelector('.dd-menu').classList.toggle('open');
+}
+function selectSort(key, label, el) {
+  state.sortKey = key;
+  document.getElementById('sort-label').textContent = label;
+  document.querySelectorAll('#sort-menu .dd-item').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active'); closeAllDD(); fetchItems();
+}
+function toggleDir() {
+  state.sortAsc = !state.sortAsc;
+  document.getElementById('btn-dir').className = state.sortAsc ? 'asc' : 'desc';
+  fetchItems();
+}
+function filterPriority(val, el) {
+  state.filterPriority = val;
+  document.querySelectorAll('#priority-menu .dd-item').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active'); closeAllDD(); updateBadges(); fetchItems();
+}
+function filterStatus(val, el) {
+  state.filterStatus = val;
+  document.querySelectorAll('#status-menu .dd-item').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active'); closeAllDD(); updateBadges(); fetchItems();
+}
+function updateBadges() {
+  const c = document.getElementById('wl-active-filters');
+  c.innerHTML = '';
+  if (state.filterPriority) c.appendChild(makeBadge(`Priority: ${state.filterPriority}`, ()=>{
+    state.filterPriority='';
+    document.querySelector('#priority-menu .dd-item').classList.add('active');
+    document.querySelectorAll('#priority-menu .dd-item:not(:first-child)').forEach(i=>i.classList.remove('active'));
+    updateBadges(); fetchItems();
+  }));
+  if (state.filterStatus) c.appendChild(makeBadge(`Status: ${state.filterStatus}`, ()=>{
+    state.filterStatus='';
+    document.querySelector('#status-menu .dd-item').classList.add('active');
+    document.querySelectorAll('#status-menu .dd-item:not(:first-child)').forEach(i=>i.classList.remove('active'));
+    updateBadges(); fetchItems();
+  }));
+}
+function makeBadge(text, fn) {
+  const b = document.createElement('div');
+  b.className = 'active-badge';
+  b.innerHTML = `${text} <span>×</span>`;
+  b.addEventListener('click', fn);
+  return b;
+}
+let searchTimer;
+function onSearch(v) { state.search=v; clearTimeout(searchTimer); searchTimer=setTimeout(fetchItems,280); }
+function closeAllDD() { document.querySelectorAll('.dd-menu').forEach(m=>m.classList.remove('open')); }
+
+/* ── API ───────────────────────────────────────────── */
+async function createItem(data) {
+  const res = await fetch(`${API}/api/wishlist/`, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)
+  });
+  if (!res.ok) throw new Error();
+  await fetchItems();
+}
+async function patchItem(id, data) {
+  const res = await fetch(`${API}/api/wishlist/${id}`, {
+    method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)
+  });
+  if (!res.ok) throw new Error();
+  const updated = await res.json();
+  const idx = state.items.findIndex(i=>i.id===id);
+  if (idx>-1) { state.items[idx]=updated; renderList(); }
+}
+async function deleteItem(id) {
+  await fetch(`${API}/api/wishlist/${id}`, {method:'DELETE'});
+  state.items = state.items.filter(i=>i.id!==id); renderList();
+}
+async function saveOrder() {
+  const items = [...document.querySelectorAll('.wl-card')].map((el,i)=>({id:parseInt(el.dataset.id),sort_order:i}));
+  await fetch(`${API}/api/wishlist/reorder`, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({items})
+  });
+}
+
+/* ── CROPPER ───────────────────────────────────────── */
+let cropData = { scale:1, imgX:0, imgY:0, dragging:false, startX:0, startY:0, onConfirm:null };
+
+function openCropper(src, onConfirm) {
+  cropData.onConfirm = onConfirm;
+  cropData.scale=1; cropData.imgX=0; cropData.imgY=0;
+  const img = document.getElementById('crop-img');
+  img.onload = () => {
+    const r = Math.max(500/img.naturalWidth, 500/img.naturalHeight);
+    cropData.scale=r;
+    document.getElementById('crop-zoom').value=r;
+    document.getElementById('crop-zoom').min=r*.5;
+    cropData.imgX=(500-img.naturalWidth*r)/2;
+    cropData.imgY=(500-img.naturalHeight*r)/2;
+    applyCropTransform();
+  };
+  img.src=src;
+  document.getElementById('crop-overlay').classList.add('open');
+  document.getElementById('crop-container').addEventListener('mousedown', onCropDown);
+  document.addEventListener('mousemove', onCropMove);
+  document.addEventListener('mouseup',   onCropUp);
+}
+function onCropDown(e) { cropData.dragging=true; cropData.startX=e.clientX-cropData.imgX; cropData.startY=e.clientY-cropData.imgY; }
+function onCropMove(e) { if(!cropData.dragging)return; cropData.imgX=e.clientX-cropData.startX; cropData.imgY=e.clientY-cropData.startY; applyCropTransform(); }
+function onCropUp()    { cropData.dragging=false; }
+function applyCropZoom() { cropData.scale=parseFloat(document.getElementById('crop-zoom').value); applyCropTransform(); }
+function applyCropTransform() {
+  const img=document.getElementById('crop-img');
+  img.style.transform=`translate(${cropData.imgX}px,${cropData.imgY}px) scale(${cropData.scale})`;
+  img.style.transformOrigin='0 0';
+}
+function cancelCrop() {
+  document.getElementById('crop-overlay').classList.remove('open');
+  document.removeEventListener('mousemove', onCropMove);
+  document.removeEventListener('mouseup', onCropUp);
+}
+async function confirmCrop() {
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=500;
+  const ctx=canvas.getContext('2d');
+  const img=document.getElementById('crop-img');
+  ctx.drawImage(img,-cropData.imgX/cropData.scale,-cropData.imgY/cropData.scale,500/cropData.scale,500/cropData.scale,0,0,500,500);
+  const dataUrl=canvas.toDataURL('image/jpeg',.92);
+  cancelCrop();
+  if(cropData.onConfirm) await cropData.onConfirm(dataUrl);
+}
+
+/* ── MODALS ────────────────────────────────────────── */
+let pendingImg = null;
+
+function openAddModal()  { pendingImg=null; document.body.appendChild(buildModal('Add to Wishlist',false,null)); }
+function openEditModal(id) {
+  const item=state.items.find(i=>i.id===id); if(!item) return;
+  pendingImg=item.image_data||null;
+  document.body.appendChild(buildModal('Edit Item',true,item));
+}
+
+function buildModal(title, isEdit, item) {
+  const ov=document.createElement('div');
+  ov.className='wl-modal-overlay';
+  ov.innerHTML=`
+    <div class="wl-modal">
+      <div class="modal-title">${title}</div>
+      <div class="modal-field">
+        <label class="modal-label">Photo</label>
+        <div id="img-preview-wrap">
+          ${item?.image_data?`<img src="${item.image_data}"/>`:`<div id="img-preview-placeholder">📷 Upload & crop</div>`}
+        </div>
+      </div>
+      <div class="modal-field">
+        <label class="modal-label">Name *</label>
+        <input class="modal-input" name="name" type="text" placeholder="e.g. RTX 4090" value="${esc(item?.name||'')}" />
+      </div>
+      <div class="modal-field">
+        <label class="modal-label">Target Price (Rp)</label>
+        <input class="modal-input" name="price" type="number" placeholder="15000000" value="${item?.price||''}" />
+      </div>
+      <div class="modal-field">
+        <label class="modal-label">Link</label>
+        <input class="modal-input" name="link" type="url" placeholder="YouTube / TikTok / URL" value="${esc(item?.link||'')}" />
+      </div>
+      <div style="display:flex;gap:8px">
+        <div class="modal-field" style="flex:1">
+          <label class="modal-label">Priority</label>
+          <select class="modal-select" name="priority">
+            ${PRIORITY_CYCLE.map(p=>`<option value="${p}"${item?.priority===p?' selected':''}>${p}</option>`).join('')}
+          </select>
+        </div>
+        <div class="modal-field" style="flex:1">
+          <label class="modal-label">Status</label>
+          <select class="modal-select" name="status">
+            ${STATUS_CYCLE.map(s=>`<option value="${s}"${item?.status===s?' selected':''}>${s}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="modal-field">
+        <label class="modal-label">Notes</label>
+        <textarea class="modal-textarea" name="notes" placeholder="Specs, review, size…">${esc(item?.notes||'')}</textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn-cancel">Cancel</button>
+        <button class="modal-btn modal-btn-save">Save</button>
+      </div>
+    </div>`;
+
+  ov.querySelector('.modal-btn-cancel').addEventListener('click',()=>ov.remove());
+  ov.addEventListener('click',e=>{ if(e.target===ov) ov.remove(); });
+
+  const pickFn=()=>{
+    const inp=document.createElement('input');
+    inp.type='file'; inp.accept='image/*';
+    inp.onchange=e=>{
+      const f=e.target.files[0]; if(!f) return;
+      openCropper(URL.createObjectURL(f), async dataUrl=>{
+        pendingImg=dataUrl;
+        const wrap=ov.querySelector('#img-preview-wrap');
+        wrap.innerHTML=`<img src="${dataUrl}"/>`;
+        wrap.onclick=pickFn;
+      });
+    };
+    inp.click();
+  };
+  ov.querySelector('#img-preview-wrap').addEventListener('click', pickFn);
+  ov.querySelector('#img-preview-wrap').addEventListener('contextmenu', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    pasteImageFromClipboard(src => {
+      openCropper(src, async dataUrl => {
+        pendingImg = dataUrl;
+        const wrap = ov.querySelector('#img-preview-wrap');
+        wrap.innerHTML = `<img src="${dataUrl}"/>`;
+        wrap.onclick = pickFn;
+      });
+    });
+  });
+
+  ov.querySelector('.modal-btn-save').addEventListener('click', async()=>{
+    const name=ov.querySelector('[name="name"]').value.trim();
+    if(!name){ov.querySelector('[name="name"]').focus();return;}
+    const price=ov.querySelector('[name="price"]').value;
+    const data={
+      name, price:price?parseFloat(price):null,
+      link:ov.querySelector('[name="link"]').value.trim()||null,
+      link_type:detectLinkType(ov.querySelector('[name="link"]').value),
+      priority:ov.querySelector('[name="priority"]').value,
+      status:ov.querySelector('[name="status"]').value,
+      notes:ov.querySelector('[name="notes"]').value.trim()||null,
+      image_data:pendingImg,
+    };
+    ov.querySelector('.modal-btn-save').disabled=true;
+    try{ isEdit&&item ? await patchItem(item.id,data) : await createItem(data); }
+    catch(e){console.error(e);}
+    ov.remove(); pendingImg=null;
+  });
+  return ov;
+}
+
+function detectLinkType(url) {
+  if(!url) return 'web';
+  if(url.includes('youtube')||url.includes('youtu.be')) return 'youtube';
+  if(url.includes('tiktok')) return 'tiktok';
+  return 'web';
+}
+
+/* ── CONTEXT MENU ──────────────────────────────────── */
+function onDocRightClick(e) {
+  const card=e.target.closest('.wl-card');
+  closeCtx(); if(!card) return;
+  e.preventDefault();
+  state.ctxTarget=parseInt(card.dataset.id);
+  const item=state.items.find(i=>i.id===state.ctxTarget);
+  document.getElementById('ctx-done-label').textContent=item?.status==='Done'?'Mark Pending':'Mark Done';
+  const menu=document.getElementById('wl-ctx-menu');
+  menu.classList.add('visible');
+  menu.style.left=e.clientX+'px'; menu.style.top=e.clientY+'px';
+  requestAnimationFrame(()=>{
+    const r=menu.getBoundingClientRect();
+    if(r.right>window.innerWidth)  menu.style.left=(e.clientX-r.width)+'px';
+    if(r.bottom>window.innerHeight) menu.style.top=(e.clientY-r.height)+'px';
+  });
+}
+function onDocClick(e) {
+  if(!e.target.closest('#wl-ctx-menu')) closeCtx();
+  if(!e.target.closest('.dd-wrap')) closeAllDD();
+}
+function closeCtx() { document.getElementById('wl-ctx-menu').classList.remove('visible'); }
+function ctxEdit() { if(state.ctxTarget) openEditModal(state.ctxTarget); closeCtx(); }
+async function ctxToggleDone() {
+  const item=state.items.find(i=>i.id===state.ctxTarget); if(!item){closeCtx();return;}
+  const next=item.status==='Done'?'Pending':'Done';
+  await patchItem(item.id,{status:next});
+  if(next==='Done') setTimeout(()=>showAchievement(item.name),260);
+  closeCtx();
+}
+function ctxDelete() {
+  if(!state.ctxTarget) return; closeCtx();
+  const item=state.items.find(i=>i.id===state.ctxTarget); if(!item) return;
+  const ov=document.createElement('div');
+  ov.className='wl-modal-overlay';
+  ov.innerHTML=`<div class="wl-modal" style="max-width:250px;text-align:center">
+    <div class="modal-title">Remove item?</div>
+    <p style="color:rgba(232,237,247,.25);font-size:11.5px;margin:0 0 18px;font-weight:300">${esc(item.name)}</p>
+    <div class="modal-actions" style="justify-content:center">
+      <button class="modal-btn modal-btn-cancel">Cancel</button>
+      <button class="modal-btn modal-btn-save" style="background:#FF4444">Delete</button>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('.modal-btn-cancel').addEventListener('click',()=>ov.remove());
+  ov.querySelector('.modal-btn-save').addEventListener('click',()=>{ov.remove();deleteItem(item.id);});
+}
+
+/* ── DRAG & DROP ───────────────────────────────────── */
+function initDragDrop() {
+  let dragSrc=null;
+  document.querySelectorAll('.wl-card').forEach(card=>{
+    card.draggable=true;
+    card.addEventListener('dragstart',e=>{dragSrc=card;card.classList.add('dragging');e.dataTransfer.effectAllowed='move';});
+    card.addEventListener('dragend',()=>{card.classList.remove('dragging');document.querySelectorAll('.wl-card').forEach(c=>c.classList.remove('drag-over'));saveOrder();});
+    card.addEventListener('dragover',e=>{e.preventDefault();if(card!==dragSrc){document.querySelectorAll('.wl-card').forEach(c=>c.classList.remove('drag-over'));card.classList.add('drag-over');}});
+    card.addEventListener('drop',e=>{e.preventDefault();if(dragSrc&&dragSrc!==card){const cards=[...document.querySelectorAll('.wl-card')];cards.indexOf(dragSrc)<cards.indexOf(card)?card.after(dragSrc):card.before(dragSrc);}card.classList.remove('drag-over');});
+  });
+}
+
+/* ── HELPERS ───────────────────────────────────────── */
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function showLoading(show){const el=document.getElementById('wl-loading');if(el)el.style.display=show?'flex':'none';}
+function showError(){document.getElementById('wl-list').innerHTML=`<div id="wl-empty"><span style="font-size:22px">⚠</span><span>Failed to load. Backend running?</span></div>`;}
+
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initPage);
+else initPage();
+</script>
+</body>
+</html>

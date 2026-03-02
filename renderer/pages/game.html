@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Game Library</title>
+  <link rel="stylesheet" href="../styles/game.css">
+  <style>
+    #top-bar { display: flex; align-items: center; gap: 10px; }
+    #search-wrap { flex: 1; }
+
+    #btn-add-game {
+      flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
+      border: 1.5px solid rgba(242,245,250,0.35); background: rgba(255,255,255,0.07);
+      color: #F2F5FA; font-size: 22px; line-height: 1; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .18s, border-color .18s, transform .12s;
+    }
+    #btn-add-game:hover  { background: rgba(255,255,255,0.15); border-color: rgba(242,245,250,0.7); transform: scale(1.08); }
+    #btn-add-game:active { transform: scale(0.95); }
+
+    #ctx-menu {
+      position: fixed; z-index: 9999; background: #1a1d27;
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 10px;
+      padding: 5px 0; min-width: 140px; box-shadow: 0 8px 32px rgba(0,0,0,0.55); display: none;
+    }
+    #ctx-menu.open { display: block; }
+    .ctx-item {
+      padding: 9px 16px; font-size: 13px; color: #e8ecf4; cursor: pointer;
+      display: flex; align-items: center; gap: 9px; transition: background .13s; user-select: none;
+    }
+    .ctx-item:hover { background: rgba(255,255,255,0.09); }
+    .ctx-item.danger { color: #ff6b6b; }
+    .ctx-item.danger:hover { background: rgba(255,80,80,0.12); }
+    .ctx-sep { height: 1px; background: rgba(255,255,255,0.08); margin: 4px 0; }
+
+    #modal-overlay {
+      position: fixed; inset: 0; z-index: 8765; display: none; align-items: center; justify-content: center;
+    }
+    #modal-overlay.open { display: flex; }
+    #modal-box {
+      background: #011D51; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px;
+      padding: 28px 28px 24px; width: 560px; max-width: 96vw; max-height: 95vh;
+      overflow-y: auto; color: #e8ecf4; scrollbar-width: none; box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+    }
+    /* Scrollable inner content, hides native scrollbar */
+    #modal-inner {
+      max-height: calc(95vh - 56px);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    #modal-inner::-webkit-scrollbar { display: none; }
+    #modal-box h2 { margin: 0 0 22px; font-size: 17px; font-weight: 600; color: #fff; }
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block; font-size: 12px; font-weight: 500; color: rgba(242,245,250,0.55);
+      margin-bottom: 6px; letter-spacing: 0.5px; text-transform: uppercase;
+    }
+    .field input[type="text"] {
+      width: 100%; box-sizing: border-box; background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 10px 13px;
+      font-size: 14px; color: #f2f5fa; outline: none; transition: border-color .15s;
+    }
+    .field input[type="text"]:focus { border-color: rgba(255,255,255,0.35); }
+    .field input[type="text"]::placeholder { color: rgba(242,245,250,0.3); }
+
+    .upload-area {
+      border: 1.5px dashed rgba(255,255,255,0.18); border-radius: 10px; padding: 14px;
+      text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+      position: relative; overflow: hidden;
+    }
+    .upload-area:hover { border-color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.03); }
+    .upload-area input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .upload-area .ua-label { font-size: 13px; color: rgba(242,245,250,0.45); pointer-events: none; }
+    /* bg preview: portrait card aspect 1690:2396 */
+    .upload-area .ua-preview {
+      width: auto; max-width: 100%; max-height: 200px;
+      aspect-ratio: 1690 / 2396;
+      object-fit: cover; border-radius: 7px; display: none; margin: 0 auto;
+    }
+    /* logo preview: 1:1 square, small */
+    .upload-area .ua-preview.logo-prev {
+      aspect-ratio: 1 / 1;
+      max-height: 72px; max-width: 72px;
+      object-fit: contain;
+    }
+
+    .crop-wrap { display: none; flex-direction: column; align-items: center; gap: 10px; margin-top: 10px; }
+    .crop-wrap.open { display: flex; }
+    .crop-canvas-wrap {
+      position: relative; overflow: hidden; border-radius: 8px;
+      cursor: crosshair; user-select: none; background: #0a0b12;
+    }
+    .crop-canvas-wrap canvas { display: block; }
+    .crop-selection {
+      position: absolute; border: 2px solid #fff;
+      box-shadow: 0 0 0 9999px rgba(0,0,0,0.55); pointer-events: none;
+    }
+    .crop-btn-row { display: flex; gap: 8px; }
+    .crop-btn { padding: 7px 18px; border-radius: 7px; border: none; font-size: 13px; cursor: pointer; font-weight: 500; }
+    .crop-btn.confirm { background: #3d7fff; color: #fff; }
+    .crop-btn.confirm:hover { background: #5590ff; }
+    .crop-btn.cancel  { background: rgba(255,255,255,0.08); color: #e8ecf4; }
+    .crop-btn.cancel:hover { background: rgba(255,255,255,0.15); }
+
+    .modal-footer {
+      display: flex; justify-content: flex-end; gap: 10px;
+      margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.07);
+    }
+    .btn-cancel-modal {
+      padding: 9px 20px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15);
+      background: transparent; color: #e8ecf4; font-size: 13px; cursor: pointer; transition: background .15s;
+    }
+    .btn-cancel-modal:hover { background: rgba(255,255,255,0.07); }
+    .btn-save-modal {
+      padding: 9px 24px; border-radius: 8px; border: none; background: #3d7fff; color: #fff;
+      font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s, transform .1s;
+    }
+    .btn-save-modal:hover  { background: #5590ff; }
+    .btn-save-modal:active { transform: scale(0.97); }
+    .btn-save-modal:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    #delete-confirm-overlay {
+      position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,0.72);
+      backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center;
+    }
+    #delete-confirm-overlay.open { display: flex; }
+    #delete-confirm-box {
+      background: #13151f; border: 1px solid rgba(255,80,80,0.25); border-radius: 14px;
+      padding: 28px 28px 22px; width: 340px; text-align: center; color: #e8ecf4;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+    }
+    #delete-confirm-box .del-icon { font-size: 32px; margin-bottom: 10px; }
+    #delete-confirm-box h3 { margin: 0 0 8px; font-size: 15px; color: #fff; }
+    #delete-confirm-box p  { margin: 0 0 20px; font-size: 13px; color: rgba(242,245,250,0.5); }
+    .del-footer { display: flex; gap: 10px; justify-content: center; }
+    #btn-del-confirm { padding: 9px 22px; border-radius: 8px; border: none; background: #e53935; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+    #btn-del-confirm:hover { background: #ff5252; }
+    #btn-del-cancel { padding: 9px 22px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); background: transparent; color: #e8ecf4; font-size: 13px; cursor: pointer; }
+    #btn-del-cancel:hover { background: rgba(255,255,255,0.07); }
+  </style>
+</head>
+<body>
+
+<div id="game-page">
+  <div id="top-bar">
+    <h1 id="page-title">Game Library</h1>
+    <button id="btn-discord" title="Launch Discord">
+      <img src="../assets/vectors/discord.svg" alt="Discord">
+    </button>
+    <div id="search-wrap">
+      <svg class="search-icon" viewBox="0 0 20 20" fill="none">
+        <circle cx="8.5" cy="8.5" r="5.5" stroke="#F2F5FA" stroke-width="1.7"/>
+        <line x1="13" y1="13" x2="18" y2="18" stroke="#F2F5FA" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+      <input id="search-input" type="text" placeholder="Search games..." autocomplete="off" spellcheck="false">
+    </div>
+    <button id="btn-add-game" title="Add Game">+</button>
+  </div>
+
+  <div id="game-grid"></div>
+  <div id="empty-state">
+    <div style="font-size:2.8vh;margin-bottom:0.5vh">🎮</div>
+    <div>No games found</div>
+  </div>
+  <div id="launch-toast"></div>
+</div>
+
+<!-- CONTEXT MENU -->
+<div id="ctx-menu">
+  <div class="ctx-item" id="ctx-edit">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+    Edit Game
+  </div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item danger" id="ctx-delete">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+    Delete
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal-overlay">
+  <div id="modal-box">
+    <h2 id="modal-title">Add Game</h2>
+    <div id="modal-inner">
+    <div class="field">
+      <label>Game Name</label>
+      <input type="text" id="f-name" placeholder="e.g. Cyberpunk 2077">
+    </div>
+    <div class="field">
+      <label>Launch Path (.lnk / .exe)</label>
+      <input type="text" id="f-path" placeholder="C:\Games\game.lnk">
+    </div>
+    <div class="field">
+      <label>Background Image</label>
+      <div class="upload-area" id="ua-bg">
+        <input type="file" id="file-bg" accept="image/*,.svg">
+        <span class="ua-label" id="ua-bg-label">Click, drag, or <b style="color:rgba(242,245,250,0.7)">Ctrl+V / paste</b> — JPG, PNG, SVG</span>
+        <img class="ua-preview" id="prev-bg" alt="">
+      </div>
+      <div class="crop-wrap" id="crop-bg-wrap">
+        <div class="crop-canvas-wrap">
+          <canvas id="crop-bg-canvas"></canvas>
+          <div class="crop-selection" id="crop-bg-sel" style="display:none"></div>
+        </div>
+        <div class="crop-btn-row">
+          <button class="crop-btn confirm" id="crop-bg-confirm">Crop & Use</button>
+          <button class="crop-btn cancel"  id="crop-bg-cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Logo Image</label>
+      <div class="upload-area" id="ua-logo">
+        <input type="file" id="file-logo" accept="image/*,.svg">
+        <span class="ua-label" id="ua-logo-label">Click, drag, or <b style="color:rgba(242,245,250,0.7)">Ctrl+V / paste</b> — JPG, PNG, SVG</span>
+        <img class="ua-preview logo-prev" id="prev-logo" alt="">
+      </div>
+      <div class="crop-wrap" id="crop-logo-wrap">
+        <div class="crop-canvas-wrap">
+          <canvas id="crop-logo-canvas"></canvas>
+          <div class="crop-selection" id="crop-logo-sel" style="display:none"></div>
+        </div>
+        <div class="crop-btn-row">
+          <button class="crop-btn confirm" id="crop-logo-confirm">Crop & Use</button>
+          <button class="crop-btn cancel"  id="crop-logo-cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+    </div><!-- /modal-inner -->
+    <div class="modal-footer">
+      <button class="btn-cancel-modal" id="modal-cancel">Cancel</button>
+      <button class="btn-save-modal"   id="modal-save">Save Game</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM -->
+<div id="delete-confirm-overlay">
+  <div id="delete-confirm-box">
+    <div class="del-icon">🗑️</div>
+    <h3>Delete Game?</h3>
+    <p id="del-game-name"></p>
+    <div class="del-footer">
+      <button id="btn-del-cancel">Cancel</button>
+      <button id="btn-del-confirm">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   game.js — NikiPanel Game Library  (FastAPI backend)
+   Assumes: GET/POST/PATCH/DELETE /api/games
+            POST /api/games/:id/launch
+═══════════════════════════════════════════════════════ */
+
+const API          = 'http://localhost:8765/api/games'
+const DISCORD_PATH = 'C:\\Users\\LENOVO\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Discord Inc\\Discord.lnk'
+
+// Static seed — only inserted once when DB is empty
+const SEED_GAMES = [
+  { title:'VALORANT',              launch_path:'C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Riot Games\\VALORANT.lnk',              bg:'../assets/images/valobg.png',      logo:'../assets/images/valologo.png',       sort_order:0 },
+  { title:'Roblox',                launch_path:'C:\\Users\\LENOVO\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Roblox\\Roblox.lnk',bg:'../assets/images/robloxbg.png',    logo:'../assets/vectors/robloxlogo.svg',    sort_order:1 },
+  { title:'Need For Speed Payback',launch_path:'D:\\Games\\Need for Speed - Payback',                                                             bg:'../assets/images/nfsbg.png',       logo:'../assets/images/nfslogo.png',        sort_order:2 },
+  { title:'Minecraft',             launch_path:'C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\TLauncher\\TLauncher.lnk',              bg:'../assets/images/minecraftbg.png', logo:'../assets/vectors/minecraftlogo.svg', sort_order:3 },
+]
+
+// ─── API helpers ─────────────────────────────────────
+async function apiFetch(path, opts = {}) {
+  const res = await fetch(API + path, { headers:{'Content-Type':'application/json'}, ...opts })
+  if (!res.ok) throw new Error(await res.text())
+  if (res.status === 204) return null
+  return res.json()
+}
+const getGames    = ()         => apiFetch('')
+const createGame  = (d)        => apiFetch('',       { method:'POST',  body:JSON.stringify(d) })
+const updateGame  = (id, d)    => apiFetch(`/${id}`, { method:'PATCH', body:JSON.stringify(d) })
+const deleteGame  = (id)       => apiFetch(`/${id}`, { method:'DELETE' })
+const launchByApi = (id)       => apiFetch(`/${id}/launch`, { method:'POST' })
+
+// ─── State ───────────────────────────────────────────
+let _games = [], _searchQ = ''
+
+// ─── Toast ───────────────────────────────────────────
+let _toastTimer = null
+function showToast(msg, ms = 1800) {
+  const el = document.getElementById('launch-toast')
+  el.textContent = msg; el.classList.add('show')
+  clearTimeout(_toastTimer)
+  _toastTimer = setTimeout(() => el.classList.remove('show'), ms)
+}
+
+// ─── Launch ──────────────────────────────────────────
+// Unified launcher — supports web URL and local exec_path
+// Uses nikipanel IPC if available, falls back to API
+function launchGameObj(game) {
+  const isWeb = game.app_type === 'web' || !!game.url
+  showToast(`Launching ${game.title}…`)
+  if (isWeb && game.url) {
+    if (window.nikipanel?.openExternal) window.nikipanel.openExternal(game.url)
+    else fetch(`${API}/${game.id}/launch`, { method:'POST' }).catch(() => {})
+  } else if (game.launch_path || game.exec_path) {
+    const path = game.launch_path || game.exec_path
+    if (window.parent?.nikipanel?.launchApp) window.parent.nikipanel.launchApp(path)
+    else if (window.nikipanel?.launchApp)    window.nikipanel.launchApp(path)
+    else fetch(`${API}/${game.id}/launch`, { method:'POST' }).catch(() => {})
+  } else {
+    showToast('No launch target configured', 2500); return
+  }
+  setTimeout(() => showToast(`${game.title} launched ✓`, 1800), 400)
+}
+
+async function launchGame(id, title) {
+  const game = _games.find(g => g.id === id)
+  if (game) launchGameObj(game)
+}
+
+function launchDiscord() {
+  const discordGame = { title:'Discord', launch_path: DISCORD_PATH, exec_path: DISCORD_PATH }
+  if (window.parent?.nikipanel?.launchApp) {
+    showToast('Launching Discord…')
+    window.parent.nikipanel.launchApp(DISCORD_PATH)
+    setTimeout(() => showToast('Discord launched ✓', 1800), 400)
+  } else {
+    showToast('Launching Discord…')
+    fetch(`http://localhost:8000/api/apps/discord/launch`, { method:'POST' }).catch(() => {})
+  }
+}
+
+// ─── Ripple ──────────────────────────────────────────
+function spawnRipple(el, e) {
+  const rect = el.getBoundingClientRect()
+  const rip  = document.createElement('span')
+  const size = Math.max(rect.width, rect.height)
+  rip.className = 'ripple-circle'
+  rip.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px;`
+  el.appendChild(rip)
+  rip.addEventListener('animationend', () => rip.remove(), {once:true})
+}
+
+// ─── Render ──────────────────────────────────────────
+function renderCard(game) {
+  const card = document.createElement('div')
+  card.className = 'game-card'
+  card.dataset.id = game.id; card.dataset.title = game.title.toLowerCase()
+  card.innerHTML = `
+    <div class="card-bg" style="background-image:url('${game.bg}')"></div>
+    <div class="card-overlay"></div>
+    <div class="card-launcher">
+      <div class="launcher-left">
+        <img class="launch-icon" src="../assets/vectors/launch.svg" alt="">
+        <span class="launch-label">Launch</span>
+      </div>
+      <div class="launcher-right"><img src="${game.logo}" alt="${game.title}"></div>
+    </div>`
+  card.querySelector('.launcher-left').addEventListener('click', (e) => { e.stopPropagation(); spawnRipple(e.currentTarget, e); launchGame(game.id, game.title) })
+  card.querySelector('.launcher-right').addEventListener('click', (e) => { e.stopPropagation(); launchGame(game.id, game.title) })
+  card.addEventListener('contextmenu', (e) => { e.preventDefault(); openCtxMenu(e.clientX, e.clientY, game) })
+  return card
+}
+
+function renderGrid() {
+  const list = _searchQ ? _games.filter(g => g.title.toLowerCase().includes(_searchQ)) : _games
+  const grid = document.getElementById('game-grid')
+  grid.innerHTML = ''
+  list.forEach(g => grid.appendChild(renderCard(g)))
+  document.getElementById('empty-state').classList.toggle('show', list.length === 0)
+}
+
+// ─── Load & seed ─────────────────────────────────────
+async function loadGames() {
+  try {
+    _games = await getGames()
+    if (_games.length === 0) {
+      showToast('First run — seeding games…', 2500)
+      for (const g of SEED_GAMES) await createGame(g)
+      _games = await getGames()
+    }
+    renderGrid()
+  } catch(e) {
+    showToast('Cannot reach backend — is the server running?', 4000)
+    console.error(e)
+  }
+}
+
+// ─── Search ──────────────────────────────────────────
+document.getElementById('search-input').addEventListener('input', (e) => { _searchQ = e.target.value.trim().toLowerCase(); renderGrid() })
+document.getElementById('search-input').addEventListener('keydown', (e) => { if(e.key==='Escape'){ e.target.value=''; _searchQ=''; renderGrid(); e.target.blur() } })
+document.getElementById('btn-discord').addEventListener('click', launchDiscord)
+
+/* ══════════════════════════════════════════════════
+   CONTEXT MENU
+══════════════════════════════════════════════════ */
+let _ctxGame = null
+const ctxMenu = document.getElementById('ctx-menu')
+
+function openCtxMenu(x, y, game) {
+  _ctxGame = game; ctxMenu.style.left=x+'px'; ctxMenu.style.top=y+'px'; ctxMenu.classList.add('open')
+  requestAnimationFrame(() => {
+    const r = ctxMenu.getBoundingClientRect()
+    if (r.right  > window.innerWidth)  ctxMenu.style.left = (x - r.width)  + 'px'
+    if (r.bottom > window.innerHeight) ctxMenu.style.top  = (y - r.height) + 'px'
+  })
+}
+function closeCtxMenu() { ctxMenu.classList.remove('open'); _ctxGame = null }
+
+document.addEventListener('click', closeCtxMenu)
+document.addEventListener('contextmenu', (e) => { if (!e.target.closest('.game-card')) closeCtxMenu() })
+document.getElementById('ctx-edit').addEventListener('click',   () => { if(_ctxGame) openModal(_ctxGame); closeCtxMenu() })
+document.getElementById('ctx-delete').addEventListener('click', () => { if(_ctxGame) openDeleteConfirm(_ctxGame); closeCtxMenu() })
+
+/* ══════════════════════════════════════════════════
+   DELETE
+══════════════════════════════════════════════════ */
+let _delGame = null
+const delOverlay = document.getElementById('delete-confirm-overlay')
+
+function openDeleteConfirm(game) {
+  _delGame = game
+  document.getElementById('del-game-name').textContent = `"${game.title}" will be removed from the library.`
+  delOverlay.classList.add('open')
+}
+document.getElementById('btn-del-cancel').addEventListener('click', () => { delOverlay.classList.remove('open'); _delGame=null })
+document.getElementById('btn-del-confirm').addEventListener('click', async () => {
+  if (!_delGame) return
+  try {
+    await deleteGame(_delGame.id)
+    _games = _games.filter(g => g.id !== _delGame.id)
+    renderGrid(); showToast('Game removed', 1600)
+  } catch(e) { showToast('Delete failed', 2000) }
+  delOverlay.classList.remove('open'); _delGame = null
+})
+delOverlay.addEventListener('click', (e) => { if(e.target===delOverlay){ delOverlay.classList.remove('open'); _delGame=null } })
+
+/* ══════════════════════════════════════════════════
+   CROP SYSTEM
+   bg:   aspect 16/9, displayed at max 700×394
+   logo: aspect 1/1,  displayed at max 360×360
+   output is always native-res JPEG (≤1920px wide)
+══════════════════════════════════════════════════ */
+function makeCropper({ canvasId, selId, wrapId, confirmId, cancelId, aspect, maxW, maxH, onCrop }) {
+  const canvas = document.getElementById(canvasId)
+  const sel    = document.getElementById(selId)
+  const wrap   = document.getElementById(wrapId)
+  const ctx    = canvas.getContext('2d')
+  let img=null, scale=1, drag=false, ds={x:0,y:0}, sr={x:0,y:0,w:0,h:0}
+
+  function load(src) {
+    img = new Image()
+    img.onload = () => {
+      scale = Math.min(maxW/img.naturalWidth, maxH/img.naturalHeight)
+      canvas.width  = Math.round(img.naturalWidth  * scale)
+      canvas.height = Math.round(img.naturalHeight * scale)
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      // default selection
+      if (canvas.width/canvas.height > aspect) { sr.h=canvas.height; sr.w=sr.h*aspect }
+      else                                       { sr.w=canvas.width;  sr.h=sr.w/aspect }
+      sr.x=(canvas.width-sr.w)/2; sr.y=(canvas.height-sr.h)/2
+      updateSel(); wrap.classList.add('open')
+    }
+    img.src = src
+  }
+
+  function updateSel() {
+    sel.style.display='block'; sel.style.left=sr.x+'px'; sel.style.top=sr.y+'px'
+    sel.style.width=sr.w+'px'; sel.style.height=sr.h+'px'
+  }
+
+  canvas.addEventListener('mousedown', (e) => {
+    const r=canvas.getBoundingClientRect(); drag=true
+    ds={x:e.clientX-r.left-sr.x, y:e.clientY-r.top-sr.y}
+  })
+  document.addEventListener('mousemove', (e) => {
+    if(!drag) return
+    const r=canvas.getBoundingClientRect()
+    sr.x=Math.max(0,Math.min(e.clientX-r.left-ds.x, canvas.width -sr.w))
+    sr.y=Math.max(0,Math.min(e.clientY-r.top -ds.y, canvas.height-sr.h))
+    updateSel()
+  })
+  document.addEventListener('mouseup', ()=>{ drag=false })
+
+  document.getElementById(confirmId).addEventListener('click', () => {
+    const out=document.createElement('canvas')
+    const nx=sr.x/scale, ny=sr.y/scale, nw=sr.w/scale, nh=sr.h/scale
+    // For portrait (aspect < 1), cap height instead of width
+    if (aspect >= 1) {
+      out.width  = Math.min(nw, 1920)
+      out.height = Math.round(out.width / aspect)
+    } else {
+      out.height = Math.min(nh, 2560)
+      out.width  = Math.round(out.height * aspect)
+    }
+    out.getContext('2d').drawImage(img,nx,ny,nw,nh,0,0,out.width,out.height)
+    wrap.classList.remove('open'); sel.style.display='none'
+    onCrop(out.toDataURL('image/jpeg',0.92))
+  })
+  document.getElementById(cancelId).addEventListener('click', ()=>{ wrap.classList.remove('open'); sel.style.display='none' })
+
+  return { load }
+}
+
+/* ══════════════════════════════════════════════════
+   MODAL
+══════════════════════════════════════════════════ */
+const modalOverlay = document.getElementById('modal-overlay')
+let _editGame=null, _newBg=null, _newLogo=null, cropBg=null, cropLogo=null
+
+function openModal(game=null) {
+  _editGame=game; _newBg=null; _newLogo=null
+  document.getElementById('modal-title').textContent = game ? 'Edit Game' : 'Add Game'
+  document.getElementById('f-name').value = game ? game.title       : ''
+  document.getElementById('f-path').value = game ? game.launch_path : ''
+  resetUA('ua-bg',   'ua-bg-label',   'prev-bg',   'Click or drag to upload background')
+  resetUA('ua-logo', 'ua-logo-label', 'prev-logo', 'Click or drag to upload logo')
+  document.getElementById('crop-bg-wrap').classList.remove('open')
+  document.getElementById('crop-logo-wrap').classList.remove('open')
+  if (game) { if(game.bg)   showPrev('prev-bg',  'ua-bg-label',   game.bg)
+                if(game.logo) showPrev('prev-logo','ua-logo-label', game.logo) }
+  modalOverlay.classList.add('open')
+
+  if (!cropBg)   cropBg   = makeCropper({ canvasId:'crop-bg-canvas',   selId:'crop-bg-sel',   wrapId:'crop-bg-wrap',   confirmId:'crop-bg-confirm',   cancelId:'crop-bg-cancel',   aspect:1690/2396, maxW:280, maxH:400, onCrop:(d)=>{ _newBg=d;   showPrev('prev-bg',  'ua-bg-label',  d) } })
+  if (!cropLogo) cropLogo = makeCropper({ canvasId:'crop-logo-canvas', selId:'crop-logo-sel', wrapId:'crop-logo-wrap', confirmId:'crop-logo-confirm', cancelId:'crop-logo-cancel', aspect:1,         maxW:300, maxH:300, onCrop:(d)=>{ _newLogo=d; showPrev('prev-logo','ua-logo-label',d) } })
+}
+
+function resetUA(uaId, labelId, prevId, txt) {
+  document.getElementById(uaId).querySelector('input[type=file]').value=''
+  document.getElementById(labelId).style.display='block'
+  const p=document.getElementById(prevId); p.style.display='none'; p.src=''
+}
+function showPrev(prevId, labelId, src) {
+  const p=document.getElementById(prevId); p.src=src; p.style.display='block'
+  document.getElementById(labelId).style.display='none'
+}
+
+// ─── Image loading helpers ─────────────────────────────
+// SVG files skip crop — stored as base64 data URL directly
+function isSvgFile(file) { return file.type === 'image/svg+xml' || file.name?.toLowerCase().endsWith('.svg') }
+function isSvgDataUrl(dataUrl) { return dataUrl.startsWith('data:image/svg') }
+
+function handleImageForBg(file) {
+  const r = new FileReader()
+  if (isSvgFile(file)) {
+    r.onload = (ev) => { _newBg = ev.target.result; showPrev('prev-bg','ua-bg-label',_newBg); showToast('SVG loaded (no crop needed)',1800) }
+    r.readAsDataURL(file)
+  } else {
+    r.onload = (ev) => cropBg.load(ev.target.result)
+    r.readAsDataURL(file)
+  }
+}
+
+function handleImageForLogo(file) {
+  const r = new FileReader()
+  if (isSvgFile(file)) {
+    r.onload = (ev) => { _newLogo = ev.target.result; showPrev('prev-logo','ua-logo-label',_newLogo); showToast('SVG loaded (no crop needed)',1800) }
+    r.readAsDataURL(file)
+  } else {
+    r.onload = (ev) => cropLogo.load(ev.target.result)
+    r.readAsDataURL(file)
+  }
+}
+
+// ─── File input (click / drag) ────────────────────────
+document.getElementById('file-bg').addEventListener('change',   (e)=>{ const f=e.target.files[0]; if(!f) return; handleImageForBg(f) })
+document.getElementById('file-logo').addEventListener('change', (e)=>{ const f=e.target.files[0]; if(!f) return; handleImageForLogo(f) })
+
+// ─── Drag & drop onto upload areas ────────────────────
+function addDragDrop(uaId, handler) {
+  const el = document.getElementById(uaId)
+  el.addEventListener('dragover', (e) => { e.preventDefault(); el.style.borderColor='rgba(255,255,255,0.6)' })
+  el.addEventListener('dragleave', ()  => { el.style.borderColor='' })
+  el.addEventListener('drop', (e) => {
+    e.preventDefault(); el.style.borderColor=''
+    const f = e.dataTransfer.files[0]
+    if (f && f.type.startsWith('image')) handler(f)
+  })
+}
+addDragDrop('ua-bg',   handleImageForBg)
+addDragDrop('ua-logo', handleImageForLogo)
+
+// ─── Paste support (Ctrl+V anywhere in modal, or right-click paste on upload area) ──
+// Tracks which upload area was last focused/hovered so paste knows where to go
+let _pasteTarget = null  // 'bg' | 'logo' | null
+
+document.getElementById('ua-bg').addEventListener('mouseenter',  () => { _pasteTarget = 'bg'   })
+document.getElementById('ua-logo').addEventListener('mouseenter', () => { _pasteTarget = 'logo' })
+
+// Right-click context menu on upload areas → show "Paste image"
+function addPasteCtx(uaId, handler) {
+  const el = document.getElementById(uaId)
+  el.addEventListener('contextmenu', (e) => {
+    // Don't bubble to card ctx menu
+    e.stopPropagation()
+    e.preventDefault()
+    _pasteTarget = uaId === 'ua-bg' ? 'bg' : 'logo'
+    showPasteMenu(e.clientX, e.clientY, handler)
+  })
+}
+addPasteCtx('ua-bg',   handleImageForBg)
+addPasteCtx('ua-logo', handleImageForLogo)
+
+// Lightweight paste context menu
+const pasteMenu = document.createElement('div')
+pasteMenu.id = 'paste-ctx-menu'
+pasteMenu.style.cssText = `
+  position:fixed; z-index:10000; background:#1a1d27;
+  border:1px solid rgba(255,255,255,0.12); border-radius:10px;
+  padding:5px 0; min-width:150px; box-shadow:0 8px 32px rgba(0,0,0,0.55);
+  display:none;
+`
+pasteMenu.innerHTML = `<div id="paste-ctx-item" style="padding:9px 16px;font-size:13px;color:#e8ecf4;cursor:pointer;display:flex;align-items:center;gap:9px;transition:background .13s;">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+  Paste Image
+</div>`
+document.body.appendChild(pasteMenu)
+pasteMenu.querySelector('#paste-ctx-item').addEventListener('mouseover', ()=>{ pasteMenu.querySelector('#paste-ctx-item').style.background='rgba(255,255,255,0.09)' })
+pasteMenu.querySelector('#paste-ctx-item').addEventListener('mouseout',  ()=>{ pasteMenu.querySelector('#paste-ctx-item').style.background='' })
+
+let _pasteHandler = null
+function showPasteMenu(x, y, handler) {
+  _pasteHandler = handler
+  pasteMenu.style.left=x+'px'; pasteMenu.style.top=y+'px'; pasteMenu.style.display='block'
+  requestAnimationFrame(()=>{
+    const r=pasteMenu.getBoundingClientRect()
+    if(r.right>window.innerWidth)  pasteMenu.style.left=(x-r.width)+'px'
+    if(r.bottom>window.innerHeight) pasteMenu.style.top=(y-r.height)+'px'
+  })
+}
+
+pasteMenu.querySelector('#paste-ctx-item').addEventListener('click', async () => {
+  pasteMenu.style.display='none'
+  await readClipboardImage(_pasteHandler)
+})
+document.addEventListener('click', () => { pasteMenu.style.display='none' })
+
+// Core clipboard reader — works for Ctrl+V and paste-menu click
+async function readClipboardImage(handler) {
+  try {
+    const items = await navigator.clipboard.read()
+    for (const item of items) {
+      const imgType = item.types.find(t => t.startsWith('image/'))
+      if (imgType) {
+        const blob = await item.getType(imgType)
+        const file = new File([blob], 'pasted.png', { type: imgType })
+        handler(file)
+        return
+      }
+    }
+    showToast('No image found in clipboard', 2200)
+  } catch(e) {
+    // Fallback: clipboard API blocked — try paste event instead
+    showToast('Clipboard access denied — use Ctrl+V instead', 2500)
+    console.warn('[paste]', e)
+  }
+}
+
+// Ctrl+V while modal is open
+document.addEventListener('paste', (e) => {
+  if (!modalOverlay.classList.contains('open')) return
+  const items = e.clipboardData?.items
+  if (!items) return
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      const file = item.getAsFile()
+      if (!file) continue
+      // Route to whichever area is targeted (or default to bg if neither hovered)
+      if (_pasteTarget === 'logo') handleImageForLogo(file)
+      else                         handleImageForBg(file)
+      showToast(`Pasted to ${_pasteTarget === 'logo' ? 'logo' : 'background'}`, 1600)
+      return
+    }
+  }
+})
+
+document.getElementById('btn-add-game').addEventListener('click', ()=>openModal())
+document.getElementById('modal-cancel').addEventListener('click', ()=>modalOverlay.classList.remove('open'))
+modalOverlay.addEventListener('click', (e)=>{ if(e.target===modalOverlay) modalOverlay.classList.remove('open') })
+
+document.getElementById('modal-save').addEventListener('click', async ()=>{
+  const name=document.getElementById('f-name').value.trim()
+  const path=document.getElementById('f-path').value.trim()
+  if(!name){ showToast('Please enter a game name',2000); return }
+  if(!path){ showToast('Please enter a launch path',2000); return }
+  if(!_editGame && !_newBg)   { showToast('Please upload a background image',2200); return }
+  if(!_editGame && !_newLogo) { showToast('Please upload a logo image',2200); return }
+
+  const btn=document.getElementById('modal-save')
+  btn.disabled=true; btn.textContent='Saving…'
+  try {
+    if (_editGame) {
+      const payload={title:name,launch_path:path}
+      if(_newBg)   payload.bg=_newBg
+      if(_newLogo) payload.logo=_newLogo
+      const updated=await updateGame(_editGame.id, payload)
+      const i=_games.findIndex(g=>g.id===_editGame.id)
+      if(i!==-1) _games[i]=updated
+      showToast(`${name} updated ✓`,1800)
+    } else {
+      const created=await createGame({title:name,launch_path:path,bg:_newBg,logo:_newLogo,sort_order:_games.length})
+      _games.push(created)
+      showToast(`${name} added ✓`,1800)
+    }
+    renderGrid(); modalOverlay.classList.remove('open')
+  } catch(e) { showToast('Save failed — check console',2500); console.error(e) }
+  finally    { btn.disabled=false; btn.textContent='Save Game' }
+})
+
+/* ══════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════ */
+loadGames()
+</script>
+</body>
+</html>

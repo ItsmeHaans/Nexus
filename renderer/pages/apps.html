@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Apps</title>
+  <link rel="stylesheet" href="../styles/global.css">
+  <link rel="stylesheet" href="../styles/components.css">
+    <link rel="stylesheet" href="../styles/apps.css">
+  <style>
+    /* ── Base ─────────────────────────────────── */
+    html, body {
+      background: transparent !important;
+      overflow: hidden;
+      height: 100%;
+    }
+
+    .page {
+      padding: 2.8% 3.2%;
+      height: 100vh;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .page::-webkit-scrollbar { display: none; }
+
+    /* ── Search Bar ───────────────────────────── */
+    #search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 3%;
+    }
+
+    #search-bar {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(1, 29, 81, 0.6);
+      border: 1px solid rgba(0, 121, 255, 0.18);
+      border-radius: 10px;
+      padding: 8px 13px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    #search-bar:focus-within {
+      border-color: rgba(0, 121, 255, 0.45);
+      box-shadow: 0 0 0 3px rgba(0, 121, 255, 0.08);
+    }
+
+    #search-bar svg {
+      flex-shrink: 0;
+      opacity: 0.45;
+      transition: opacity 0.15s;
+    }
+    #search-bar:focus-within svg { opacity: 0.75; }
+
+    #search-input-apps {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #0079FF;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 450;
+      letter-spacing: 0.01em;
+    }
+
+    #search-input-apps::placeholder {
+      color: rgba(0, 121, 255, 0.35);
+      font-family: 'Inter', sans-serif;
+    }
+
+    #search-clear {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s;
+    }
+    #search-clear.visible {
+      opacity: 0.45;
+      pointer-events: all;
+    }
+    #search-clear:hover { opacity: 0.85 !important; }
+
+    /* ── Apps Grid ────────────────────────────── */
+    .apps-grid {
+      display: grid;
+      grid-template-columns: repeat(var(--app-grid-cols), var(--app-card-size));
+      gap: var(--app-grid-gap);
+    }
+    .notes-page-title {
+  font-size      : 15.5px;
+  font-weight    : 600;
+  color          : #115AB9;
+  letter-spacing : 0.02em;
+  /* y distance from top of content to panel top: (643-324)/6591*580 ≈ 28px
+     title already at padding-top, so gap below ≈ (643-324)/6591*580 - 15px ≈ 13px */
+  margin-bottom  : 14px;
+  flex-shrink    : 0;
+  animation      : titleFadeIn 0.4s ease both;
+}
+
+    /* ── App Card ─────────────────────────────── */
+    .app-card {
+      width: var(--app-card-size);
+      height: var(--app-card-size);
+      background: var(--color-card);
+      border-radius: var(--radius-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition:
+        transform  0.22s cubic-bezier(0.34, 1.5, 0.64, 1),
+        box-shadow 0.18s ease;
+      user-select: none;
+      opacity: 0;
+      transform: translateY(10px) scale(0.95);
+    }
+
+    .app-card.visible {
+      animation: cardIn 0.35s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+    }
+
+    @keyframes cardIn {
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .app-card:hover {
+      transform: translateY(-4px) scale(1.05) !important;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      z-index: 2;
+    }
+
+    .app-card:active {
+      transform: scale(0.96) !important;
+      transition-duration: 0.08s;
+    }
+
+    .app-card-img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      border-radius: var(--radius-card);
+      pointer-events: none;
+      display: block;
+    }
+
+    .app-card-icon {
+      width: 48px; height: 48px;
+      object-fit: contain;
+      filter: brightness(0) invert(1) opacity(0.35);
+      pointer-events: none;
+      transition: filter 0.18s ease;
+    }
+
+    .app-card:hover .app-card-icon {
+      filter: brightness(0) invert(1) opacity(0.6);
+    }
+
+    .app-card-name {
+      margin-top: 7px;
+      font-size: 9.5px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.5);
+      text-align: center;
+      max-width: 88%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      letter-spacing: 0.025em;
+      transition: color 0.18s ease;
+    }
+
+    .app-card:hover .app-card-name { color: rgba(255,255,255,0.85); }
+
+    /* Web badge */
+    .app-web-badge {
+      position: absolute;
+      top: 6px; right: 6px;
+      width: 16px; height: 16px;
+      background: rgba(17,90,185,0.85);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .app-card:hover .app-web-badge { opacity: 1; }
+    .app-web-badge svg {
+      width: 9px; height: 9px;
+      fill: none;
+      stroke: #fff;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+    }
+
+    /* ── Context Menu ─────────────────────────── */
+    #context-menu {
+      position: fixed;
+      z-index: 9999;
+      background: #061a3d;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 5px;
+      min-width: 145px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.65);
+      opacity: 0;
+      transform: scale(0.88) translateY(-6px);
+      transform-origin: top left;
+      transition:
+        opacity   0.15s ease,
+        transform 0.2s  cubic-bezier(0.34, 1.4, 0.64, 1);
+      pointer-events: none;
+    }
+
+    #context-menu.visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: all;
+    }
+
+    .ctx-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 12px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.75);
+      cursor: pointer;
+      transition: background 0.1s ease, color 0.1s ease;
+    }
+
+    .ctx-item:hover { background: rgba(255,255,255,0.07); color: #fff; }
+    .ctx-item.danger { color: rgba(239,100,100,0.85); }
+    .ctx-item.danger:hover { background: rgba(239,68,68,0.12); color: #f87171; }
+
+    .ctx-item svg {
+      width: 13px; height: 13px;
+      flex-shrink: 0;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.75;
+    }
+
+    .ctx-divider {
+      height: 1px;
+      background: rgba(255,255,255,0.06);
+      margin: 4px 7px;
+    }
+
+    /* ── Skeleton ─────────────────────────────── */
+    .app-skeleton {
+      width: var(--app-card-size);
+      height: var(--app-card-size);
+      border-radius: var(--radius-card);
+      background: linear-gradient(
+        110deg,
+        rgba(255,255,255,0.03) 25%,
+        rgba(255,255,255,0.07) 50%,
+        rgba(255,255,255,0.03) 75%
+      );
+      background-size: 200% 100%;
+      animation: shimmer 1.5s ease-in-out infinite;
+    }
+    @keyframes shimmer {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* ══════════════════════════════════════════
+       MODAL WRAPPER — centered, NO overlay
+       ══════════════════════════════════════════ */
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      pointer-events: none;
+    }
+
+    .modal-overlay .modal {
+      pointer-events: all;
+    }
+
+    @keyframes overlayIn { to { opacity: 1; } }
+
+    .modal {
+      background: #05183a;
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 16px;
+      padding: 28px 30px;
+      width: 430px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.75);
+      transform: scale(0.92) translateY(14px);
+      opacity: 0;
+      animation: modalIn 0.3s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+      position: relative;
+      z-index: 1001;
+    }
+    @keyframes modalIn {
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal.closing {
+      animation: modalOut 0.18s ease forwards !important;
+    }
+    @keyframes modalOut {
+      to { opacity: 0; transform: scale(0.93) translateY(10px); }
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 20px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 18px;
+    }
+
+    /* ── Form ─────────────────────────────────── */
+    .input-group { margin-bottom: 14px; }
+
+    .input-label {
+      display: block;
+      font-size: 9.5px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.38);
+      margin-bottom: 6px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 9px 13px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 9px;
+      color: #fff;
+      font-family: var(--font-main);
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-field::placeholder { color: rgba(255,255,255,0.2); }
+    .input-field:focus {
+      border-color: rgba(91,168,255,0.4);
+      box-shadow: 0 0 0 3px rgba(91,168,255,0.09);
+    }
+    .input-field.error {
+      border-color: rgba(239,68,68,0.5);
+      animation: shake 0.3s ease;
+    }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25%      { transform: translateX(-5px); }
+      75%      { transform: translateX(5px); }
+    }
+
+    /* Type toggle */
+    .type-toggle {
+      display: flex;
+      gap: 6px;
+    }
+
+    .type-btn {
+      flex: 1;
+      padding: 7px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.07);
+      background: transparent;
+      color: rgba(255,255,255,0.38);
+      font-family: var(--font-main);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .type-btn.active {
+      background: rgba(17,90,185,0.3);
+      border-color: rgba(91,168,255,0.3);
+      color: #7bbfff;
+    }
+
+    /* Upload zone */
+    .upload-zone {
+      width: 100%;
+      height: 100px;
+      border: 1.5px dashed rgba(255,255,255,0.1);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+      overflow: hidden;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: rgba(91,168,255,0.38);
+      background: rgba(91,168,255,0.04);
+    }
+    .upload-zone-text { font-size: 11.5px; color: rgba(255,255,255,0.3); pointer-events: none; }
+    .upload-zone-sub  { font-size: 9.5px;  color: rgba(255,255,255,0.15); pointer-events: none; }
+    #file-input { display: none; }
+
+    /* Buttons */
+    .btn {
+      padding: 8px 18px;
+      border-radius: 9px;
+      border: none;
+      cursor: pointer;
+      font-family: var(--font-main);
+      font-size: 12px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary {
+      background: #1358b5;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #1966cc; box-shadow: 0 0 14px rgba(91,168,255,0.22); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn-ghost {
+      background: rgba(255,255,255,0.05);
+      color: rgba(255,255,255,0.5);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.09); color: #fff; }
+
+    /* ══════════════════════════════════════════
+       CROP MODAL — Pan & Zoom
+       ══════════════════════════════════════════ */
+    .crop-modal { width: 500px; max-width: 95vw; }
+
+    .crop-stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 280px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #000;
+      margin-bottom: 12px;
+      cursor: grab;
+      user-select: none;
+    }
+    .crop-stage-wrap:active { cursor: grabbing; }
+
+    .crop-frame {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 200px;
+      height: 200px;
+      transform: translate(-50%, -50%);
+      border: 2px solid #5BA8FF;
+      border-radius: 8px;
+      box-shadow: 0 0 0 9999px rgba(0,0,0,0.48), 0 0 14px rgba(91,168,255,0.35);
+      pointer-events: none;
+      z-index: 3;
+    }
+    .crop-frame::before,
+    .crop-frame::after {
+      content: '';
+      position: absolute;
+      width: 14px; height: 14px;
+      border-color: #5BA8FF;
+      border-style: solid;
+    }
+    .crop-frame::before { top: -2px; left: -2px; border-width: 3px 0 0 3px; border-radius: 2px 0 0 0; }
+    .crop-frame::after  { bottom: -2px; right: -2px; border-width: 0 3px 3px 0; border-radius: 0 0 2px 0; }
+
+    #crop-img {
+      position: absolute;
+      transform-origin: top left;
+      pointer-events: none;
+      will-change: transform;
+      -webkit-user-drag: none;
+    }
+
+    .crop-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .zoom-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .zoom-label {
+      font-size: 9.5px;
+      color: rgba(255,255,255,0.28);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .zoom-slider {
+      -webkit-appearance: none;
+      width: 120px;
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(255,255,255,0.1);
+      outline: none;
+      cursor: pointer;
+    }
+    .zoom-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: #5BA8FF;
+      box-shadow: 0 0 6px rgba(91,168,255,0.5);
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    .zoom-slider::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+    .zoom-value {
+      font-size: 10px;
+      color: rgba(255,255,255,0.3);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .crop-preview-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    #crop-preview-canvas {
+      width: 48px; height: 48px;
+      border-radius: 7px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: #000;
+      flex-shrink: 0;
+    }
+    .crop-preview-label {
+      font-size: 9.5px;
+      color: rgba(255,255,255,0.22);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .crop-hint {
+      font-size: 9.5px;
+      color: rgba(255,255,255,0.18);
+      letter-spacing: 0.03em;
+      margin-bottom: 4px;
+    }
+  </style>
+    <style>/* Di dalam <style> apps.html */
+
+html, body {
+  background: transparent !important;
+  overflow: hidden;
+  height: 100%;
+  -webkit-app-region: no-drag; /* ← tambah ini */
+}
+
+.page {
+  padding: 2.8% 3.2%;
+  height: 100vh;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -webkit-app-region: no-drag; /* ← tambah ini */
+}
+
+/* Semua elemen interaktif */
+.app-card,
+#search-wrap,
+#search-bar,
+#search-input-apps,
+#search-clear,
+#btn-add-app,
+#apps-grid,
+#apps-loading,
+#apps-error,
+#context-menu,
+input,
+button {
+  -webkit-app-region: no-drag;
+}</style>
+</head>
+<body>
+<div class="page" id="apps-page">
+    <div class="notes-page-title">Apps Shortcut</div>
+  <div id="search-wrap">
+    <div id="search-bar">
+      <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+        <circle cx="8.5" cy="8.5" r="5.5" stroke="#0079FF" stroke-width="1.8"/>
+        <line x1="13" y1="13" x2="18" y2="18" stroke="#0079FF" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <input id="search-input-apps" type="text" placeholder="Search apps..." autocomplete="off" spellcheck="false">
+      <button id="search-clear" title="Clear">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0079FF" stroke-width="2.2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <button id="btn-add-app" style="
+      width:36px;height:36px;border-radius:50%;
+      background:#1358b5;border:none;color:#fff;
+      font-size:21px;line-height:1;cursor:pointer;
+      display:flex;align-items:center;justify-content:center;
+      flex-shrink:0;
+      transition:background 0.15s,box-shadow 0.15s;
+    ">+</button>
+  </div>
+
+  <div class="loading-state" style="-webkit-app-region: no-drag" id="apps-loading">
+    <div class="loading-spinner"></div>
+    <span>Loading apps...</span>
+  </div>
+
+  <div class="error-state hidden" style="-webkit-app-region: no-drag" id="apps-error">
+    <span style="font-size:13px">⚠ Gagal memuat apps</span>
+    <button class="btn btn-ghost" id="btn-retry" style="margin-top:8px">Retry</button>
+  </div>
+
+  <div class="apps-grid hidden" id="apps-grid"></div>
+</div>
+
+<!-- Context Menu -->
+<div id="context-menu">
+  <div class="ctx-item" id="ctx-edit">
+    <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+    Edit
+  </div>
+  <div class="ctx-divider"></div>
+  <div class="ctx-item danger" id="ctx-delete">
+    <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+    Remove
+  </div>
+</div>
+
+<!-- Modal: Add/Edit -->
+<div class="modal-overlay hidden" id="modal-add">
+  <div class="modal" id="modal-add-inner">
+    <div class="modal-title" id="modal-add-title">Add App Shortcut</div>
+
+    <div class="input-group">
+      <label class="input-label">App Name</label>
+      <input class="input-field" id="input-app-name" type="text" placeholder="e.g. Spotify" autocomplete="off">
+    </div>
+
+    <div class="input-group">
+      <label class="input-label">Type</label>
+      <div class="type-toggle">
+        <button class="type-btn active" data-type="local">💻  Local App</button>
+        <button class="type-btn" data-type="web">🌐  Web App</button>
+      </div>
+    </div>
+
+    <div class="input-group" id="field-path">
+      <label class="input-label">Executable Path</label>
+      <input class="input-field" id="input-app-path" type="text"
+             placeholder="C:\Program Files\...\.exe" autocomplete="off">
+    </div>
+
+    <div class="input-group hidden" id="field-url">
+      <label class="input-label">URL</label>
+      <input class="input-field" id="input-app-url" type="url"
+             placeholder="https://..." autocomplete="off">
+    </div>
+
+    <div class="input-group" style="margin-bottom:0">
+      <label class="input-label">Icon / Image</label>
+      <div class="upload-zone" id="upload-zone">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+             stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-linecap="round">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/>
+          <path d="M21 15l-5-5L5 21"/>
+        </svg>
+        <span class="upload-zone-text">Click or drag image here</span>
+        <span class="upload-zone-sub">PNG, JPG, WEBP — or Ctrl+V to paste</span>
+      </div>
+      <input type="file" id="file-input" accept="image/*">
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btn-cancel-add">Cancel</button>
+      <button class="btn btn-primary" id="btn-save-app">Save App</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Crop -->
+<div class="modal-overlay hidden" id="modal-crop">
+  <div class="modal crop-modal" id="modal-crop-inner">
+    <div class="modal-title">Adjust Image</div>
+
+    <div class="crop-stage-wrap" id="crop-stage">
+      <img id="crop-img" src="" alt="" draggable="false">
+      <div class="crop-frame"></div>
+    </div>
+
+    <div class="crop-controls">
+      <div class="zoom-row">
+        <span class="zoom-label">Zoom</span>
+        <input type="range" class="zoom-slider" id="zoom-slider"
+               min="0.1" max="5" step="0.01" value="1">
+        <span class="zoom-value" id="zoom-value">100%</span>
+      </div>
+      <div class="crop-preview-wrap">
+        <canvas id="crop-preview-canvas" width="48" height="48"></canvas>
+        <span class="crop-preview-label">Preview</span>
+      </div>
+    </div>
+
+    <p class="crop-hint">Drag to pan · Scroll to zoom</p>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btn-crop-cancel">Cancel</button>
+      <button class="btn btn-ghost" id="btn-crop-reset">Reset</button>
+      <button class="btn btn-primary" id="btn-crop-confirm">Use Image</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = 'http://127.0.0.1:8765';
+
+  /* ── State ──────────────────────────────────── */
+  let apps         = [];
+  let ctxTargetId  = null;
+  let editingId    = null;
+  let pendingImage = null;
+  let croppedImage = null;
+  let appType      = 'local';
+
+  /* Crop state */
+  const cropImgEl     = document.getElementById('crop-img');
+  const cropStageEl   = document.getElementById('crop-stage');
+  const zoomSliderEl  = document.getElementById('zoom-slider');
+  const zoomValueEl   = document.getElementById('zoom-value');
+  const prevCanvas    = document.getElementById('crop-preview-canvas');
+  const prevCtx       = prevCanvas.getContext('2d');
+
+  let imgNatW = 1, imgNatH = 1;
+  let panX = 0, panY = 0;
+  let zoom = 1;
+  let minZoom = 0.1;
+  let panDrag = false;
+  let panStart = { x: 0, y: 0, px: 0, py: 0 };
+
+  /* ── DOM refs ────────────────────────────────── */
+  const grid       = document.getElementById('apps-grid');
+  const loadingEl  = document.getElementById('apps-loading');
+  const errorEl    = document.getElementById('apps-error');
+  const modalAdd   = document.getElementById('modal-add');
+  const modalCrop  = document.getElementById('modal-crop');
+  const ctxMenu    = document.getElementById('context-menu');
+  const uploadZone = document.getElementById('upload-zone');
+  const fileInput  = document.getElementById('file-input');
+
+  /* ═══════════════════════════════════════════
+     LOAD APPS
+     ═══════════════════════════════════════════ */
+  async function loadApps() {
+    showState('loading');
+    try {
+      const res = await fetch(`${API}/api/apps`);
+      if (!res.ok) throw new Error();
+      apps = await res.json();
+      renderGrid();
+      showState('grid');
+    } catch {
+      showState('error');
+    }
+  }
+
+  function showState(s) {
+    loadingEl.classList.toggle('hidden', s !== 'loading');
+    errorEl.classList.toggle('hidden',   s !== 'error');
+    grid.classList.toggle('hidden',      s !== 'grid');
+  }
+
+  /* ═══════════════════════════════════════════
+     RENDER GRID
+     ═══════════════════════════════════════════ */
+  function renderGrid() {
+    grid.innerHTML = '';
+    apps.forEach((app, i) => {
+      const card = buildCard(app);
+      grid.appendChild(card);
+      setTimeout(() => card.classList.add('visible'), i * 45);
+    });
+  }
+
+  function buildCard(app) {
+    const card = document.createElement('div');
+    card.className = 'app-card';
+    card.dataset.id = app.id;
+
+    if (app.image) {
+      const img = document.createElement('img');
+      img.className = 'app-card-img';
+      img.src = app.image;
+      img.alt = app.name;
+      card.appendChild(img);
+    } else {
+      const icon = document.createElement('img');
+      icon.className = 'app-card-icon';
+      icon.src = '../assets/vectors/apps.svg';
+      icon.alt = '';
+      const name = document.createElement('span');
+      name.className = 'app-card-name';
+      name.textContent = app.name;
+      card.appendChild(icon);
+      card.appendChild(name);
+    }
+
+    if (app.app_type === 'web' || app.url) {
+      const badge = document.createElement('div');
+      badge.className = 'app-web-badge';
+      badge.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>`;
+      card.appendChild(badge);
+    }
+
+    card.addEventListener('click', (e) => { e.preventDefault(); launchApp(app); });
+    card.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      showCtxMenu(e, app.id);
+    });
+
+    return card;
+  }
+
+  /* ═══════════════════════════════════════════
+     CONTEXT MENU
+     ═══════════════════════════════════════════ */
+  function showCtxMenu(e, appId) {
+    ctxTargetId = appId;
+    ctxMenu.style.left = e.clientX + 'px';
+    ctxMenu.style.top  = e.clientY + 'px';
+    ctxMenu.classList.add('visible');
+
+    requestAnimationFrame(() => {
+      const r = ctxMenu.getBoundingClientRect();
+      if (r.right  > window.innerWidth)  ctxMenu.style.left = (e.clientX - r.width)  + 'px';
+      if (r.bottom > window.innerHeight) ctxMenu.style.top  = (e.clientY - r.height) + 'px';
+    });
+  }
+
+  function hideCtxMenu() {
+    ctxMenu.classList.remove('visible');
+    ctxTargetId = null;
+  }
+
+  document.getElementById('ctx-edit').addEventListener('click', () => {
+    if (ctxTargetId === null) return;
+    const app = apps.find(a => a.id === ctxTargetId);
+    if (app) openEditModal(app);
+    hideCtxMenu();
+  });
+
+  document.getElementById('ctx-delete').addEventListener('click', () => {
+    if (ctxTargetId === null) return;
+    deleteApp(ctxTargetId);
+    hideCtxMenu();
+  });
+
+  document.addEventListener('click',       (e) => { if (!e.target.closest('#context-menu')) hideCtxMenu(); });
+  document.addEventListener('contextmenu', (e) => { if (!e.target.closest('.app-card'))    hideCtxMenu(); }, true);
+
+  /* ═══════════════════════════════════════════
+     LAUNCH
+     ═══════════════════════════════════════════ */
+  function launchApp(app) {
+    const isWeb = app.app_type === 'web' || !!app.url;
+    if (isWeb && app.url) {
+      if (window.nikipanel?.openExternal) window.nikipanel.openExternal(app.url);
+      else fetch(`${API}/api/apps/${app.id}/launch`, { method: 'POST' }).catch(() => {});
+    } else if (app.exec_path) {
+      if (window.nikipanel?.launchApp) window.nikipanel.launchApp(app.exec_path);
+      else fetch(`${API}/api/apps/${app.id}/launch`, { method: 'POST' }).catch(() => {});
+    }
+  }
+
+  /* ═══════════════════════════════════════════
+     DELETE
+     ═══════════════════════════════════════════ */
+  async function deleteApp(id) {
+    const card = grid.querySelector(`[data-id="${id}"]`);
+    if (card) {
+      card.style.transition = 'transform 0.22s ease, opacity 0.22s ease';
+      card.style.transform  = 'scale(0.75)';
+      card.style.opacity    = '0';
+    }
+    try {
+      await fetch(`${API}/api/apps/${id}`, { method: 'DELETE' });
+      setTimeout(() => card?.remove(), 230);
+      apps = apps.filter(a => a.id !== id);
+    } catch {
+      if (card) { card.style.transform = ''; card.style.opacity = ''; }
+    }
+  }
+
+  /* ═══════════════════════════════════════════
+     ADD / EDIT MODAL
+     ═══════════════════════════════════════════ */
+  function setAppType(type) {
+    appType = type;
+    document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('active', b.dataset.type === type));
+    document.getElementById('field-path').classList.toggle('hidden', type !== 'local');
+    document.getElementById('field-url').classList.toggle('hidden',  type !== 'web');
+  }
+
+  document.querySelectorAll('.type-btn').forEach(b => {
+    b.addEventListener('click', () => setAppType(b.dataset.type));
+  });
+
+  function resetForm() {
+    document.getElementById('input-app-name').value = '';
+    document.getElementById('input-app-path').value = '';
+    document.getElementById('input-app-url').value  = '';
+    croppedImage = null; pendingImage = null;
+    resetUploadZone();
+    setAppType('local');
+  }
+
+  function openAddModal() {
+    editingId = null;
+    resetForm();
+    document.getElementById('modal-add-title').textContent = 'Add App Shortcut';
+    document.getElementById('btn-save-app').textContent    = 'Save App';
+    modalAdd.classList.remove('hidden');
+    setTimeout(() => document.getElementById('input-app-name').focus(), 60);
+  }
+
+  function openEditModal(app) {
+    editingId = app.id;
+    resetForm();
+    document.getElementById('modal-add-title').textContent = 'Edit App';
+    document.getElementById('btn-save-app').textContent    = 'Update App';
+    document.getElementById('input-app-name').value = app.name || '';
+    setAppType(app.app_type || 'local');
+    if (app.app_type === 'web') document.getElementById('input-app-url').value  = app.url       || '';
+    else                        document.getElementById('input-app-path').value = app.exec_path || '';
+    if (app.image) { croppedImage = app.image; showImgInZone(app.image); }
+    modalAdd.classList.remove('hidden');
+    setTimeout(() => document.getElementById('input-app-name').focus(), 60);
+  }
+
+  function closeAddModal() {
+    const inner = document.getElementById('modal-add-inner');
+    inner.classList.add('closing');
+    setTimeout(() => { modalAdd.classList.add('hidden'); inner.classList.remove('closing'); }, 200);
+  }
+
+  async function saveApp() {
+    const name = document.getElementById('input-app-name').value.trim();
+    if (!name) {
+      const el = document.getElementById('input-app-name');
+      el.classList.add('error');
+      setTimeout(() => el.classList.remove('error'), 600);
+      return;
+    }
+
+    const btn = document.getElementById('btn-save-app');
+    btn.disabled = true;
+    btn.textContent = editingId ? 'Updating...' : 'Saving...';
+
+    try {
+      const payload = {
+        name,
+        app_type  : appType,
+        exec_path : appType === 'local' ? (document.getElementById('input-app-path').value.trim() || null) : null,
+        url       : appType === 'web'   ? (document.getElementById('input-app-url').value.trim()  || null) : null,
+        image     : croppedImage || pendingImage || null
+      };
+
+      const res = await fetch(
+        editingId ? `${API}/api/apps/${editingId}` : `${API}/api/apps`,
+        {
+          method : editingId ? 'PATCH' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body   : JSON.stringify(payload)
+        }
+      );
+      if (!res.ok) throw new Error();
+      const saved = await res.json();
+
+      if (editingId) {
+        apps = apps.map(a => a.id === editingId ? saved : a);
+        const old = grid.querySelector(`[data-id="${editingId}"]`);
+        const fresh = buildCard(saved);
+        fresh.style.opacity = '0'; fresh.style.transform = 'scale(0.9)';
+        old?.replaceWith(fresh);
+        requestAnimationFrame(() => {
+          fresh.style.transition = 'all 0.25s ease';
+          fresh.style.opacity = '1'; fresh.style.transform = '';
+          setTimeout(() => fresh.classList.add('visible'), 20);
+        });
+      } else {
+        apps.push(saved);
+        const card = buildCard(saved);
+        grid.appendChild(card);
+        showState('grid');
+        requestAnimationFrame(() => setTimeout(() => card.classList.add('visible'), 20));
+      }
+      closeAddModal();
+    } catch {
+      /* silent */
+    } finally {
+      btn.disabled = false;
+      btn.textContent = editingId ? 'Update App' : 'Save App';
+    }
+  }
+
+  /* Upload helpers */
+  function resetUploadZone() {
+    uploadZone.innerHTML = `
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+           stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-linecap="round">
+        <rect x="3" y="3" width="18" height="18" rx="3"/>
+        <circle cx="8.5" cy="8.5" r="1.5"/>
+        <path d="M21 15l-5-5L5 21"/>
+      </svg>
+      <span class="upload-zone-text">Click or drag image here</span>
+      <span class="upload-zone-sub">PNG, JPG, WEBP — any size</span>
+    `;
+  }
+
+  function showImgInZone(src) {
+    uploadZone.innerHTML = `
+      <img src="${src}" style="width:68px;height:68px;object-fit:cover;border-radius:7px;pointer-events:none" alt="">
+      <span style="font-size:9.5px;color:rgba(255,255,255,0.28);pointer-events:none;margin-top:4px">Click to change</span>
+    `;
+  }
+
+  /* ═══════════════════════════════════════════
+     CROP — PAN & ZOOM
+     ═══════════════════════════════════════════ */
+  function handleFileSelect(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = e => { pendingImage = e.target.result; openCropModal(pendingImage); };
+    reader.readAsDataURL(file);
+  }
+
+  function openCropModal(dataURL) {
+    cropImgEl.src = '';
+    cropImgEl.onload = () => {
+      imgNatW = cropImgEl.naturalWidth;
+      imgNatH = cropImgEl.naturalHeight;
+      modalCrop.classList.remove('hidden');
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        resetCropView();
+        updatePreview();
+      }));
+    };
+    cropImgEl.src = dataURL;
+  }
+
+  function closeCropModal() {
+    const inner = document.getElementById('modal-crop-inner');
+    inner.classList.add('closing');
+    setTimeout(() => { modalCrop.classList.add('hidden'); inner.classList.remove('closing'); }, 200);
+  }
+
+  function resetCropView() {
+    const sw = cropStageEl.clientWidth;
+    const sh = cropStageEl.clientHeight;
+    const fitZoom = Math.max(sw / imgNatW, sh / imgNatH);
+    minZoom = fitZoom * 0.4;
+
+    zoom = fitZoom;
+    panX = (sw - imgNatW * zoom) / 2;
+    panY = (sh - imgNatH * zoom) / 2;
+
+    zoomSliderEl.min   = String(minZoom);
+    zoomSliderEl.max   = String(fitZoom * 8);
+    zoomSliderEl.step  = String(fitZoom * 0.005);
+    zoomSliderEl.value = String(zoom);
+
+    applyTransform();
+    updateZoomLabel();
+    updatePreview();
+  }
+
+  function applyTransform() {
+    cropImgEl.style.width  = (imgNatW * zoom) + 'px';
+    cropImgEl.style.height = (imgNatH * zoom) + 'px';
+    cropImgEl.style.left   = panX + 'px';
+    cropImgEl.style.top    = panY + 'px';
+  }
+
+  function updateZoomLabel() {
+    const sw = cropStageEl.clientWidth;
+    if (!sw || !imgNatW) { zoomValueEl.textContent = '—'; return; }
+    const base = sw / imgNatW;
+    zoomValueEl.textContent = Math.round((zoom / base) * 100) + '%';
+  }
+
+  function getFrameInStage() {
+    const stageRect = cropStageEl.getBoundingClientRect();
+    const frameEl   = cropStageEl.querySelector('.crop-frame');
+    const frameRect = frameEl.getBoundingClientRect();
+    return {
+      x: frameRect.left - stageRect.left,
+      y: frameRect.top  - stageRect.top,
+      w: frameRect.width,
+      h: frameRect.height
+    };
+  }
+
+  function updatePreview() {
+    if (!imgNatW || !cropImgEl.complete) return;
+    const f = getFrameInStage();
+    const srcX = (f.x - panX) / zoom;
+    const srcY = (f.y - panY) / zoom;
+    const srcW = f.w / zoom;
+    const srcH = f.h / zoom;
+    prevCtx.clearRect(0, 0, 48, 48);
+    try {
+      prevCtx.drawImage(cropImgEl, srcX, srcY, srcW, srcH, 0, 0, 48, 48);
+    } catch {}
+  }
+
+  /* Pan */
+  cropStageEl.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    panDrag = true;
+    panStart = { x: e.clientX, y: e.clientY, px: panX, py: panY };
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!panDrag) return;
+    panX = panStart.px + (e.clientX - panStart.x);
+    panY = panStart.py + (e.clientY - panStart.y);
+    applyTransform();
+    updatePreview();
+  });
+
+  document.addEventListener('mouseup', () => { panDrag = false; });
+
+  /* Scroll to zoom */
+  cropStageEl.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const factor  = e.deltaY < 0 ? 1.08 : 0.93;
+    const newZoom = Math.max(minZoom, Math.min(parseFloat(zoomSliderEl.max), zoom * factor));
+
+    const rect = cropStageEl.getBoundingClientRect();
+    const mx   = e.clientX - rect.left;
+    const my   = e.clientY - rect.top;
+    const r    = newZoom / zoom;
+    panX = mx - r * (mx - panX);
+    panY = my - r * (my - panY);
+    zoom = newZoom;
+
+    zoomSliderEl.value = String(zoom);
+    applyTransform();
+    updateZoomLabel();
+    updatePreview();
+  }, { passive: false });
+
+  /* Slider */
+  zoomSliderEl.addEventListener('input', () => {
+    const newZoom = parseFloat(zoomSliderEl.value);
+    const sw = cropStageEl.clientWidth, sh = cropStageEl.clientHeight;
+    const cx = sw / 2, cy = sh / 2;
+    const r  = newZoom / zoom;
+    panX = cx - r * (cx - panX);
+    panY = cy - r * (cy - panY);
+    zoom = newZoom;
+    applyTransform();
+    updateZoomLabel();
+    updatePreview();
+  });
+
+  function confirmCrop() {
+    const f    = getFrameInStage();
+    const srcX = (f.x - panX) / zoom;
+    const srcY = (f.y - panY) / zoom;
+    const srcW = f.w / zoom;
+    const srcH = f.h / zoom;
+    const SIZE = 256;
+    const off  = document.createElement('canvas');
+    off.width = off.height = SIZE;
+    const ctx = off.getContext('2d');
+    try { ctx.drawImage(cropImgEl, srcX, srcY, srcW, srcH, 0, 0, SIZE, SIZE); } catch {}
+    croppedImage = off.toDataURL('image/webp', 0.92);
+    showImgInZone(croppedImage);
+    closeCropModal();
+  }
+
+  /* ═══════════════════════════════════════════
+     EVENTS
+     ═══════════════════════════════════════════ */
+  document.getElementById('btn-add-app').addEventListener('click', openAddModal);
+  document.getElementById('btn-cancel-add').addEventListener('click', closeAddModal);
+  document.getElementById('btn-save-app').addEventListener('click', saveApp);
+  document.getElementById('btn-retry').addEventListener('click', loadApps);
+
+  modalAdd.addEventListener('click',  (e) => { if (e.target === modalAdd)  closeAddModal(); });
+  modalCrop.addEventListener('click', (e) => { if (e.target === modalCrop) closeCropModal(); });
+
+  uploadZone.addEventListener('click', () => fileInput.click());
+  uploadZone.addEventListener('dragover',  (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+  uploadZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadZone.classList.remove('drag-over');
+    handleFileSelect(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', () => handleFileSelect(fileInput.files[0]));
+
+  document.getElementById('btn-crop-cancel').addEventListener('click',  closeCropModal);
+  document.getElementById('btn-crop-reset').addEventListener('click',   () => { resetCropView(); });
+  document.getElementById('btn-crop-confirm').addEventListener('click', confirmCrop);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!modalCrop.classList.contains('hidden')) closeCropModal();
+      else if (!modalAdd.classList.contains('hidden')) closeAddModal();
+      else hideCtxMenu();
+    }
+    if (e.key === 'Enter' && !modalAdd.classList.contains('hidden') &&
+        document.activeElement?.tagName !== 'BUTTON') saveApp();
+  });
+
+  /* Clipboard paste */
+  function handlePastedImage(items) {
+    if (!items) return false;
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) { handleFileSelect(file); return true; }
+      }
+    }
+    return false;
+  }
+
+  document.addEventListener('paste', (e) => {
+    if (modalAdd.classList.contains('hidden')) return;
+    if (handlePastedImage(e.clipboardData?.items)) {
+      e.preventDefault();
+    }
+  });
+
+  uploadZone.addEventListener('contextmenu', async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      const clipItems = await navigator.clipboard.read();
+      for (const clipItem of clipItems) {
+        const imageType = clipItem.types.find(t => t.startsWith('image/'));
+        if (imageType) {
+          const blob = await clipItem.getType(imageType);
+          handleFileSelect(new File([blob], 'paste.png', { type: imageType }));
+          return;
+        }
+      }
+    } catch {
+      uploadZone.style.borderColor = 'rgba(91,168,255,0.5)';
+      setTimeout(() => uploadZone.style.borderColor = '', 800);
+    }
+  });
+
+  /* Init */
+  function initPage() { loadApps(); }
+  initPage();
+</script>
+</body>
+</html>
