@@ -3,7 +3,7 @@
 # ─────────────────────────────────────────
 
 WS_PORT = 8766          # gesture WebSocket (main FastAPI = 8765)
-GEMINI_API_KEY = "AIzaSyDj1XvqTc1QnzrxvLIiYsRm_O0PS7-Iqvo"   # ganti ini
+GEMINI_API_KEY = "API KEY GOOGLE STUDIO"   # ganti ini
 
 # ── Kamera ──────────────────────────────
 CAMERA_INDEX   = 0
